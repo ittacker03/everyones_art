@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>전시 공간 관람 - 모두의 아트</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/gallery_view.css" />
+  </head>
+  <body class="gallery-view-page">
+    <header class="topbar">
+      <a class="brand" href="/">모두의 아트</a>
+      <nav>
+        <a href="/">홈</a>
+        <a href="/gallery-list">전시 공간 둘러보기</a>
+        <a id="owner-galleries-link" href="/gallery-list">작가의 전시 공간</a>
+      </nav>
+    </header>
+    <main>
+      <a class="view-back-link" href="/gallery-list">← 전시 공간 목록</a>
+      <p id="view-error" class="error" role="alert"></p>
+      <header class="view-heading">
+        <div>
+          <p class="eyebrow">GALLERY VIEW</p>
+          <h1 id="gallery-title">전시 공간</h1>
+          <p id="gallery-description"></p>
+          <p>작가 <a id="gallery-owner"></a></p>
+        </div>
+        <p class="view-like-count">♡ <span id="like-count">0</span></p>
+      </header>
+      <canvas id="gallery-canvas" width="960" height="680" aria-label="아이소메트릭 전시 공간"></canvas>
+    </main>
+    <script src="/gallery_view.js"></script>
+  </body>
+</html>

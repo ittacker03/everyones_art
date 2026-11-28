@@ -11,7 +11,7 @@
       <a class="brand" href="/">모두의 아트</a>
       <nav>
         <a href="/">홈</a>
-        <a href="#gallery">전시 공간</a>
+        <a href="/gallery-list">전시 공간 둘러보기</a>
         <a id="mypage-link" href="#mypage" hidden>마이페이지</a>
         <button id="logout-button" type="button" hidden>로그아웃</button>
         <a id="signin-link" href="/sign-in">로그인/회원가입</a>
@@ -21,7 +21,7 @@
       <section class="hero">
         <p class="eyebrow">EVERYONE'S ART</p>
         <h1>나만의 작품을 그리고<br />전시 공간에 공유해 보세요.</h1>
-        <p>현재는 회원가입과 로그인 기능을 먼저 제공합니다.</p>
+        <p>다른 작가들의 전시 공간을 둘러보고, 나만의 작품도 공유해 보세요.</p>
       </section>
       <section id="auth-card" class="card">
         <div class="tabs">
@@ -120,7 +120,19 @@
           <div id="artwork-list" class="artwork-list"></div>
         </div>
       </section>
+      <section id="community-galleries" class="community-galleries">
+        <div class="community-galleries-heading">
+          <div>
+            <p class="eyebrow">COMMUNITY GALLERIES</p>
+            <h2>전시 공간 둘러보기</h2>
+          </div>
+          <a href="/gallery-list">모두 보기</a>
+        </div>
+        <p id="community-gallery-error" class="error" role="alert"></p>
+        <div id="community-gallery-cards" class="community-gallery-grid"></div>
+      </section>
     </main>
     <script src="/app.js"></script>
+    <script src="/public_gallery_feed.js"></script>
   </body>
 </html>

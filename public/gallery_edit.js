@@ -16,6 +16,7 @@ let gallery;
 let artworks = [];
 let designs = [];
 const designImages = new Map();
+const artworkImages = new Map();
 let mode = "block-install";
 let layer = 0;
 let selected = { x: 9, y: 10 };
@@ -167,17 +168,133 @@ function drawBlock(block) {
 }
 
 function drawFrame(block) {
-  const top = point(block.x, block.y, block.z + 1);
-  const bottom = point(block.x, block.y + 0.8, block.z + 0.8);
+  const front = [
+    point(block.x, block.y + 1, block.z + 1),
+    point(block.x + 1, block.y + 1, block.z + 1),
+    point(block.x + 1, block.y + 1, block.z),
+    point(block.x, block.y + 1, block.z),
+  ];
+  const frame = insetFace(front, 0.1);
+  const image = block.frame.artworkId
+    ? artworkImages.get(block.frame.artworkId)
+    : null;
+  if (image) drawFaceImage(image, frame);
   context.strokeStyle = "#f2c14e";
   context.lineWidth = 3;
-  context.strokeRect(
-    Math.min(top.x, bottom.x),
-    Math.min(top.y, bottom.y),
-    Math.abs(bottom.x - top.x),
-    Math.abs(bottom.y - top.y),
-  );
+  context.beginPath();
+  context.moveTo(frame[0].x, frame[0].y);
+  frame.slice(1).forEach((item) => context.lineTo(item.x, item.y));
+  context.closePath();
+  context.stroke();
   context.lineWidth = 1;
+}
+
+function insetFace(points, amount) {
+  const start = points[0];
+  const end = points[2];
+  const horizontal = {
+    x: (points[1].x - start.x) * amount,
+    y: (points[1].y - start.y) * amount,
+  };
+  const vertical = {
+    x: (points[3].x - start.x) * amount,
+    y: (points[3].y - start.y) * amount,
+  };
+  return [
+    {
+      x: start.x + horizontal.x + vertical.x,
+      y: start.y + horizontal.y + vertical.y,
+    },
+    {
+      x: points[1].x - horizontal.x + vertical.x,
+      y: points[1].y - horizontal.y + vertical.y,
+    },
+    {
+      x: end.x - horizontal.x - vertical.x,
+      y: end.y - horizontal.y - vertical.y,
+    },
+    {
+      x: points[3].x + horizontal.x - vertical.x,
+      y: points[3].y + horizontal.y - vertical.y,
+    },
+  ];
+}
+
+function drawFaceImage(image, points) {
+  const base = points[0];
+  const width = 512;
+  const u = {
+    x: (points[1].x - base.x) / width,
+    y: (points[1].y - base.y) / width,
+  };
+  const v = {
+    x: (points[3].x - base.x) / width,
+    y: (points[3].y - base.y) / width,
+  };
+  context.save();
+  context.beginPath();
+  context.moveTo(points[0].x, points[0].y);
+  points.slice(1).forEach((item) => context.lineTo(item.x, item.y));
+  context.closePath();
+  context.clip();
+  context.setTransform(u.x, u.y, v.x, v.y, base.x, base.y);
+  context.drawImage(image, 0, 0, width, width);
+  context.restore();
+}
+
+function pointInPolygon(pointToCheck, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    const intersects =
+      a.y > pointToCheck.y !== b.y > pointToCheck.y &&
+      pointToCheck.x <
+        ((b.x - a.x) * (pointToCheck.y - a.y)) / (b.y - a.y) + a.x;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function openArtworkView(artworkId) {
+  const artwork = artworks.find((item) => item.id === artworkId);
+  if (!artwork) return;
+  document.querySelector("#artwork-view-title").textContent = artwork.title;
+  document.querySelector("#artwork-view-image").src = artwork.imageUrl;
+  document.querySelector("#artwork-view-image").alt = artwork.title;
+  document.querySelector("#artwork-view-description").textContent =
+    artwork.description || "";
+  document.querySelector("#artwork-view-dialog").showModal();
+}
+
+function handleCanvasClick(event) {
+  const bounds = canvas.getBoundingClientRect();
+  const pointClicked = {
+    x: ((event.clientX - bounds.left) / bounds.width) * canvas.width,
+    y: ((event.clientY - bounds.top) / bounds.height) * canvas.height,
+  };
+  const visibleBlocks = [...gallery.blocks]
+    .sort((left, right) => left.z - right.z || left.x + left.y - right.x - right.y)
+    .reverse();
+  const hit = visibleBlocks.find((block) => {
+    const top = [
+      point(block.x, block.y, block.z + 1),
+      point(block.x + 1, block.y, block.z + 1),
+      point(block.x + 1, block.y + 1, block.z + 1),
+      point(block.x, block.y + 1, block.z + 1),
+    ];
+    const bottom = top.map((item) => ({ x: item.x, y: item.y + blockHeight }));
+    const polygons = [
+      top,
+      [top[3], top[2], bottom[2], bottom[3]],
+      [top[1], top[2], bottom[2], bottom[1]],
+    ];
+    return polygons.some((polygon) => pointInPolygon(pointClicked, polygon));
+  });
+  if (!hit) return;
+  selected = { x: hit.x, y: hit.y };
+  if (hit.frame?.artworkId) openArtworkView(hit.frame.artworkId);
+  render();
 }
 
 function drawSelection() {
@@ -236,6 +353,7 @@ function setDirty() {
 function moveSelection(direction) {
   if (overview) return;
   const next = { ...selected };
+  // direction should be 'w' 'a' 's' 'd' or 'up' 'right' 'down' 'left'
   if (direction === "up") next.x -= 1;
   if (direction === "right") next.y -= 1;
   if (direction === "down") next.x += 1;
@@ -271,8 +389,10 @@ function applyAction() {
     gallery.blocks = gallery.blocks.filter((item) => item !== block);
     setDirty();
   } else if (mode === "frame-install") {
-    if (!block || block.frame || !selectedArtworkId) return;
-    block.frame = { artworkId: selectedArtworkId };
+    if (!block || !selectedArtworkId) return;
+    if (block.frame?.artworkId) return;
+    block.frame = block.frame || {};
+    block.frame.artworkId = selectedArtworkId;
     selectedArtworkId = null;
     document.querySelectorAll("[data-artwork-id]").forEach((item) => {
       item.classList.remove("active");
@@ -405,6 +525,17 @@ async function initialize() {
   artworks = result.artworks;
   designs = Array.isArray(result.designs) ? result.designs : [];
   await Promise.all(
+    artworks.map(async (artwork) => {
+      const image = new Image();
+      image.src = artwork.imageUrl;
+      await new Promise((resolve, reject) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", reject, { once: true });
+      });
+      artworkImages.set(artwork.id, image);
+    }),
+  );
+  await Promise.all(
     designs.flatMap((design) =>
       ["front", "side", "top"].map(async (face) => {
         const image = new Image();
@@ -439,12 +570,19 @@ document.querySelector("#overview-button").addEventListener("click", () => {
   overview = !overview;
   render();
 });
+canvas.addEventListener("click", handleCanvasClick);
+document.querySelector("#artwork-view-close").addEventListener("click", () => {
+  document.querySelector("#artwork-view-dialog").close();
+});
+document.querySelector("#artwork-view-dialog").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
 document.querySelector("#isometric-canvas").addEventListener("keydown", (event) => {
   const directions = { ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left" };
   if (directions[event.key]) {
     event.preventDefault();
     moveSelection(directions[event.key]);
-  } else if (event.key === "Enter") {
+  } else if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     applyAction();
   }

@@ -10,6 +10,7 @@ const {
   readArtworks,
   saveArtworks,
   readGalleries,
+  readAllGalleries,
   saveGalleries,
   readDesigns,
   saveDesigns,
@@ -58,6 +59,15 @@ app.get("/item-manage", requireLogin, (request, response) =>
 app.get("/item_manage.html", requireLogin, (request, response) =>
   response.sendFile(path.join(publicDirectory, "item_manage.html")),
 );
+app.get("/gallery-list", (request, response) =>
+  response.sendFile(path.join(publicDirectory, "gallery_list.html")),
+);
+app.get("/gallery-user", (request, response) =>
+  response.sendFile(path.join(publicDirectory, "gallery_user.html")),
+);
+app.get("/gallery-view", (request, response) =>
+  response.sendFile(path.join(publicDirectory, "gallery_view.html")),
+);
 app.use(express.static(publicDirectory));
 app.use("/uploads", express.static(uploadsDirectory));
 
@@ -100,6 +110,19 @@ function galleryResponse(gallery, userId) {
     coverUrl: gallery.coverExtension
       ? `/uploads/galleries/${userId}/${gallery.id}.${gallery.coverExtension}?v=${gallery.coverRev}`
       : null,
+  };
+}
+
+function publicGallerySummary(gallery, user) {
+  return {
+    id: gallery.id,
+    name: gallery.name,
+    description: gallery.description || "",
+    createdAt: gallery.createdAt,
+    updatedAt: gallery.updatedAt,
+    owner: { id: user.id, username: user.username },
+    coverUrl: galleryResponse(gallery, user.id).coverUrl,
+    likeCount: 0,
   };
 }
 
@@ -395,6 +418,105 @@ app.get("/api/me/galleries", requireLogin, async (request, response, next) => {
       galleries: galleries.map((gallery) =>
         galleryResponse(gallery, request.session.userId),
       ),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/galleries", async (request, response, next) => {
+  try {
+    const sort = request.query.sort || "recent";
+    const page = Number(request.query.page || 1);
+    if (!["recent", "likes", "oldest"].includes(sort)) {
+      return sendFieldError(response, "sort", "정렬 기준이 올바르지 않습니다.");
+    }
+    if (!Number.isInteger(page) || page < 1) {
+      return sendFieldError(response, "page", "페이지 번호가 올바르지 않습니다.");
+    }
+    const entries = await readAllGalleries();
+    entries.sort((left, right) => {
+      const leftTime = Date.parse(left.gallery.createdAt) || 0;
+      const rightTime = Date.parse(right.gallery.createdAt) || 0;
+      if (sort === "oldest") return leftTime - rightTime;
+      if (sort === "likes") return rightTime - leftTime;
+      return rightTime - leftTime;
+    });
+    const pageSize = 12;
+    const totalPages = Math.max(1, Math.ceil(entries.length / pageSize));
+    if (page > totalPages) {
+      return sendFieldError(response, "page", "요청한 페이지가 존재하지 않습니다.");
+    }
+    const start = (page - 1) * pageSize;
+    return response.json({
+      galleries: entries
+        .slice(start, start + pageSize)
+        .map(({ gallery, user }) => publicGallerySummary(gallery, user)),
+      pagination: { page, pageSize, totalItems: entries.length, totalPages },
+      sort,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/users/:username/galleries", async (request, response, next) => {
+  try {
+    const users = await readUsers();
+    const user = users.find(
+      (item) => item.usernameKey === normalizeUsername(request.params.username),
+    );
+    if (!user) {
+      return response.status(404).json({
+        error: { code: "NOT_FOUND", message: "사용자를 찾을 수 없습니다." },
+      });
+    }
+    const galleries = await readGalleries(user.id);
+    return response.json({
+      user: publicUser(user),
+      galleries: galleries
+        .sort((left, right) =>
+          (Date.parse(right.createdAt) || 0) - (Date.parse(left.createdAt) || 0),
+        )
+        .map((gallery) => publicGallerySummary(gallery, user)),
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/galleries/:galleryId", async (request, response, next) => {
+  try {
+    const entries = await readAllGalleries();
+    const entry = entries.find(
+      ({ gallery }) => gallery.id === request.params.galleryId,
+    );
+    if (!entry) {
+      return response.status(404).json({
+        error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+      });
+    }
+    const { gallery, user } = entry;
+    const blocks = Array.isArray(gallery.blocks) ? gallery.blocks : [];
+    const [artworks, designs] = await Promise.all([
+      readArtworks(user.id),
+      readDesigns(user.id),
+    ]);
+    const artworkIds = new Set(
+      blocks.map((block) => block.frame?.artworkId).filter(Boolean),
+    );
+    const designIds = new Set(blocks.map((block) => block.designId).filter(Boolean));
+    return response.json({
+      gallery: galleryResponse(gallery, user.id),
+      owner: { id: user.id, username: user.username },
+      artworks: artworks
+        .filter((artwork) => artworkIds.has(artwork.id))
+        .map((artwork) => artworkResponse(artwork, user.id)),
+      designs: designs
+        .filter((design) => designIds.has(design.id))
+        .map((design) => designResponse(design, user.id)),
+      likeCount: 0,
+      likedByMe: false,
     });
   } catch (error) {
     return next(error);
@@ -748,8 +870,10 @@ function normalizedEditorBlocks(blocks, artworkIds, designIds) {
     const position = `${x},${y},${z}`;
     if (positions.has(position)) return null;
     positions.add(position);
-    const artworkId =
-      block.frame && block.frame.artworkId ? block.frame.artworkId : null;
+    const hasFrame = block.frame && typeof block.frame === "object";
+    const artworkId = hasFrame && block.frame.artworkId
+      ? block.frame.artworkId
+      : null;
     if (artworkId !== null && !artworkIds.has(artworkId)) return null;
     const designId =
       typeof block.designId === "string" && block.designId ? block.designId : null;
@@ -760,7 +884,7 @@ function normalizedEditorBlocks(blocks, artworkIds, designIds) {
       y,
       z,
       designId,
-      frame: artworkId ? { artworkId } : null,
+      frame: hasFrame ? { artworkId } : null,
     });
   }
   return normalized;
@@ -848,11 +972,11 @@ app.post("/api/me/artworks", requireLogin, async (request, response, next) => {
     const title = normalizeText(request.body.title);
     const description = normalizeText(request.body.description);
     const image = parsePng(request.body.imageData);
-    if (!title || title.length > 100) {
+    if (!title || title.length > 20) {
       return sendFieldError(
         response,
         "title",
-        "작품 제목은 1~100자로 입력해 주세요.",
+        "작품 제목은 1~20자로 입력해 주세요.",
       );
     }
     if (description.length > 100) {
@@ -904,11 +1028,11 @@ app.patch(
       const image = request.body.imageData
         ? parsePng(request.body.imageData)
         : null;
-      if (!title || title.length > 100) {
+      if (!title || title.length > 20) {
         return sendFieldError(
           response,
           "title",
-          "작품 제목은 1~100자로 입력해 주세요.",
+          "작품 제목은 1~20자로 입력해 주세요.",
         );
       }
       if (description.length > 100) {
@@ -979,7 +1103,7 @@ app.delete(
       galleries.forEach((gallery) => {
         if (!Array.isArray(gallery.blocks)) return;
         gallery.blocks.forEach((block) => {
-          if (block.frame?.artworkId === artwork.id) block.frame = null;
+          if (block.frame?.artworkId === artwork.id) block.frame.artworkId = null;
         });
       });
       await saveArtworks(request.session.userId, artworks);

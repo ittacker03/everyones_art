@@ -166,6 +166,42 @@ dialog::backdrop {
   background: #fff;
   cursor: pointer;
 }
+.artwork-view-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-width: 680px;
+  padding: 24px;
+  text-align: center;
+}
+.artwork-view-dialog::backdrop {
+  background: rgba(21, 18, 24, 0.72);
+}
+.artwork-view-dialog h2 {
+  margin: 0 40px 16px;
+}
+.artwork-view-dialog img {
+  display: block;
+  width: min(512px, 100%);
+  max-height: 65vh;
+  margin: 0 auto;
+  object-fit: contain;
+  background: #f7f3ef;
+}
+.artwork-view-dialog p {
+  max-width: 512px;
+  margin: 12px auto 0;
+  color: #746b77;
+  white-space: pre-wrap;
+}
+.artwork-view-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 7px 10px;
+  border: 1px solid #ddd6df;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
 @media (max-width: 860px) {
   .gallery-edit-layout {
     grid-template-columns: 1fr;

@@ -1,0 +1,104 @@
+.gallery-browse-page main {
+  max-width: 1180px;
+  padding-top: 48px;
+}
+.gallery-browse-page h1,
+.gallery-view-page h1 {
+  margin-bottom: 8px;
+}
+.browse-description {
+  margin-top: 0;
+  color: #746b77;
+}
+.browse-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+}
+.browse-toolbar label {
+  margin: 0;
+}
+.browse-toolbar select {
+  padding: 9px 12px;
+  border: 1px solid #ddd6df;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+}
+.public-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.public-gallery-card {
+  overflow: hidden;
+  border: 1px solid #eee;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 24px #4c394b0a;
+}
+.public-gallery-card > img,
+.public-gallery-card-cover {
+  display: grid;
+  width: 100%;
+  height: 160px;
+  place-items: center;
+  object-fit: cover;
+  color: #746b77;
+  background: #eee8f2;
+}
+.public-gallery-card-content {
+  padding: 14px;
+}
+.public-gallery-card h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+.public-gallery-card p {
+  margin: 6px 0;
+  color: #746b77;
+  line-height: 1.45;
+}
+.public-gallery-card .gallery-owner-link {
+  color: #7042d1;
+  text-decoration: none;
+}
+.public-gallery-card .gallery-meta {
+  font-size: 0.85rem;
+}
+.gallery-view-link,
+.browse-back-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: #7042d1;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 28px 0;
+}
+.pagination button {
+  padding: 9px 12px;
+  border: 1px solid #ddd6df;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+.pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.pagination span {
+  color: #746b77;
+}
+@media (max-width: 560px) {
+  .public-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+}

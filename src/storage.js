@@ -89,6 +89,19 @@ async function readGalleries(userId) {
   }
 }
 
+async function readAllGalleries() {
+  const users = await readUsers();
+  const galleriesByUser = await Promise.all(
+    users.map(async (user) => ({
+      user,
+      galleries: await readGalleries(user.id),
+    })),
+  );
+  return galleriesByUser.flatMap(({ user, galleries }) =>
+    galleries.map((gallery) => ({ gallery, user })),
+  );
+}
+
 async function saveGalleries(userId, galleries) {
   const file = userGalleriesFile(userId);
   await fs.mkdir(path.dirname(file), { recursive: true });
@@ -123,6 +136,7 @@ module.exports = {
   readArtworks,
   saveArtworks,
   readGalleries,
+  readAllGalleries,
   saveGalleries,
   readDesigns,
   saveDesigns,

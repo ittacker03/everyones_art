@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>전시 공간 둘러보기 - 모두의 아트</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/gallery_browse.css" />
+  </head>
+  <body class="gallery-browse-page">
+    <header class="topbar">
+      <a class="brand" href="/">모두의 아트</a>
+      <nav>
+        <a href="/">홈</a>
+        <a href="/gallery-list">전시 공간 둘러보기</a>
+        <a href="/sign-in">로그인/회원가입</a>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">GALLERY DISCOVERY</p>
+      <h1 id="browse-title">전시 공간 둘러보기</h1>
+      <p class="browse-description">모두가 꾸민 전시 공간을 감상해 보세요.</p>
+      <div class="browse-toolbar">
+        <label for="gallery-sort">정렬</label>
+        <select id="gallery-sort">
+          <option value="recent">최신 등록순</option>
+          <option value="likes">좋아요순</option>
+          <option value="oldest">오래된순</option>
+        </select>
+      </div>
+      <p id="browse-error" class="error" role="alert"></p>
+      <section id="gallery-cards" class="public-gallery-grid" aria-live="polite"></section>
+      <nav class="pagination" aria-label="전시 공간 페이지">
+        <button id="previous-page" type="button">이전 페이지</button>
+        <span id="page-status"></span>
+        <button id="next-page" type="button">다음 페이지</button>
+      </nav>
+    </main>
+    <script src="/gallery_browse.js"></script>
+  </body>
+</html>

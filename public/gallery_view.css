@@ -1,0 +1,38 @@
+.gallery-view-page main {
+  max-width: 1280px;
+  padding-top: 36px;
+}
+.view-back-link {
+  color: #7042d1;
+  text-decoration: none;
+}
+.view-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin: 20px 0;
+}
+.view-heading p {
+  color: #746b77;
+}
+.view-heading h1 {
+  overflow-wrap: anywhere;
+}
+.view-like-count {
+  margin: 10px 0;
+  white-space: nowrap;
+}
+#gallery-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #ddd6df;
+  border-radius: 12px;
+  background: #fff;
+}
+@media (max-width: 600px) {
+  .view-heading {
+    flex-direction: column;
+  }
+}
