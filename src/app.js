@@ -12,12 +12,17 @@ const {
   readGalleries,
   readAllGalleries,
   saveGalleries,
+  readGalleryLikes,
+  updateGalleryLikes,
+  readGuestbook,
+  updateGuestbook,
   readDesigns,
   saveDesigns,
 } = require("./storage");
 
 const app = express();
 const publicDirectory = path.join(__dirname, "..", "public");
+const guestbookPageSize = 10;
 
 app.use(express.json({ limit: "8mb" }));
 app.use(express.urlencoded({ extended: false }));
@@ -113,7 +118,7 @@ function galleryResponse(gallery, userId) {
   };
 }
 
-function publicGallerySummary(gallery, user) {
+function publicGallerySummary(gallery, user, likeCount = 0) {
   return {
     id: gallery.id,
     name: gallery.name,
@@ -122,12 +127,23 @@ function publicGallerySummary(gallery, user) {
     updatedAt: gallery.updatedAt,
     owner: { id: user.id, username: user.username },
     coverUrl: galleryResponse(gallery, user.id).coverUrl,
-    likeCount: 0,
+    likeCount,
   };
 }
 
 function normalizeText(value) {
   return typeof value === "string" ? value.normalize("NFC").trim() : "";
+}
+
+function publicGuestbookEntry(entry, users, currentUserId) {
+  const author = users.find((user) => user.id === entry.authorId);
+  return {
+    id: entry.id,
+    authorUsername: author?.username || "알 수 없음",
+    content: entry.content,
+    createdAt: entry.createdAt,
+    canEdit: entry.authorId === currentUserId,
+  };
 }
 
 function parseCover(dataUrl) {
@@ -434,12 +450,20 @@ app.get("/api/galleries", async (request, response, next) => {
     if (!Number.isInteger(page) || page < 1) {
       return sendFieldError(response, "page", "페이지 번호가 올바르지 않습니다.");
     }
-    const entries = await readAllGalleries();
+    const entries = await Promise.all(
+      (await readAllGalleries()).map(async (entry) => ({
+        ...entry,
+        likeCount: (await readGalleryLikes(entry.user.id, entry.gallery.id))
+          .length,
+      })),
+    );
     entries.sort((left, right) => {
       const leftTime = Date.parse(left.gallery.createdAt) || 0;
       const rightTime = Date.parse(right.gallery.createdAt) || 0;
       if (sort === "oldest") return leftTime - rightTime;
-      if (sort === "likes") return rightTime - leftTime;
+      if (sort === "likes") {
+        return right.likeCount - left.likeCount || rightTime - leftTime;
+      }
       return rightTime - leftTime;
     });
     const pageSize = 12;
@@ -451,7 +475,9 @@ app.get("/api/galleries", async (request, response, next) => {
     return response.json({
       galleries: entries
         .slice(start, start + pageSize)
-        .map(({ gallery, user }) => publicGallerySummary(gallery, user)),
+        .map(({ gallery, user, likeCount }) =>
+          publicGallerySummary(gallery, user, likeCount),
+        ),
       pagination: { page, pageSize, totalItems: entries.length, totalPages },
       sort,
     });
@@ -471,14 +497,23 @@ app.get("/api/users/:username/galleries", async (request, response, next) => {
         error: { code: "NOT_FOUND", message: "사용자를 찾을 수 없습니다." },
       });
     }
-    const galleries = await readGalleries(user.id);
+    const galleries = await Promise.all(
+      (await readGalleries(user.id)).map(async (gallery) => ({
+        gallery,
+        likeCount: (await readGalleryLikes(user.id, gallery.id)).length,
+      })),
+    );
     return response.json({
       user: publicUser(user),
       galleries: galleries
-        .sort((left, right) =>
-          (Date.parse(right.createdAt) || 0) - (Date.parse(left.createdAt) || 0),
+        .sort(
+          (left, right) =>
+            (Date.parse(right.gallery.createdAt) || 0) -
+            (Date.parse(left.gallery.createdAt) || 0),
         )
-        .map((gallery) => publicGallerySummary(gallery, user)),
+        .map(({ gallery, likeCount }) =>
+          publicGallerySummary(gallery, user, likeCount),
+        ),
     });
   } catch (error) {
     return next(error);
@@ -506,6 +541,7 @@ app.get("/api/galleries/:galleryId", async (request, response, next) => {
       blocks.map((block) => block.frame?.artworkId).filter(Boolean),
     );
     const designIds = new Set(blocks.map((block) => block.designId).filter(Boolean));
+    const userIds = await readGalleryLikes(user.id, gallery.id);
     return response.json({
       gallery: galleryResponse(gallery, user.id),
       owner: { id: user.id, username: user.username },
@@ -515,13 +551,264 @@ app.get("/api/galleries/:galleryId", async (request, response, next) => {
       designs: designs
         .filter((design) => designIds.has(design.id))
         .map((design) => designResponse(design, user.id)),
-      likeCount: 0,
-      likedByMe: false,
+      likeCount: userIds.length,
+      likedByMe: userIds.includes(request.session.userId),
     });
   } catch (error) {
     return next(error);
   }
 });
+
+app.put(
+  "/api/galleries/:galleryId/like",
+  requireLogin,
+  async (request, response, next) => {
+    try {
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const likeCount = await updateGalleryLikes(
+        entry.user.id,
+        entry.gallery.id,
+        (userIds) => {
+          if (!userIds.includes(request.session.userId)) {
+            userIds.push(request.session.userId);
+          }
+          return userIds.length;
+        },
+      );
+      return response.json({ likeCount, likedByMe: true });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+app.delete(
+  "/api/galleries/:galleryId/like",
+  requireLogin,
+  async (request, response, next) => {
+    try {
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const result = await updateGalleryLikes(
+        entry.user.id,
+        entry.gallery.id,
+        (userIds) => {
+          const index = userIds.indexOf(request.session.userId);
+          if (index !== -1) userIds.splice(index, 1);
+          return { likeCount: userIds.length, likedByMe: false };
+        },
+      );
+      return response.json(result);
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+app.get(
+  "/api/galleries/:galleryId/guestbook",
+  async (request, response, next) => {
+    try {
+      const page = Number(request.query.page || 1);
+      if (!Number.isInteger(page) || page < 1) {
+        return sendFieldError(response, "page", "페이지 번호가 올바르지 않습니다.");
+      }
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const [entries, users] = await Promise.all([
+        readGuestbook(entry.user.id, entry.gallery.id),
+        readUsers(),
+      ]);
+      const sortedEntries = entries.sort(
+        (left, right) =>
+          (Date.parse(right.createdAt) || 0) -
+            (Date.parse(left.createdAt) || 0) ||
+          right.id.localeCompare(left.id),
+      );
+      const totalPages = Math.max(
+        1,
+        Math.ceil(sortedEntries.length / guestbookPageSize),
+      );
+      if (page > totalPages) {
+        return sendFieldError(response, "page", "요청한 페이지가 존재하지 않습니다.");
+      }
+      const start = (page - 1) * guestbookPageSize;
+      return response.json({
+        entries: sortedEntries
+          .slice(start, start + guestbookPageSize)
+          .map((item) =>
+            publicGuestbookEntry(item, users, request.session.userId),
+          ),
+        pagination: {
+          page,
+          pageSize: guestbookPageSize,
+          totalItems: sortedEntries.length,
+          totalPages,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+app.post(
+  "/api/galleries/:galleryId/guestbook",
+  requireLogin,
+  async (request, response, next) => {
+    try {
+      const content = normalizeText(request.body.content);
+      if (!content || content.length > 100) {
+        return sendFieldError(
+          response,
+          "content",
+          "방명록은 1~100자로 입력해 주세요.",
+        );
+      }
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const guestbookEntry = {
+        id: `m_${crypto.randomUUID()}`,
+        authorId: request.session.userId,
+        content,
+        createdAt: new Date().toISOString(),
+      };
+      await updateGuestbook(entry.user.id, entry.gallery.id, (entries) => {
+        entries.push(guestbookEntry);
+      });
+      return response.status(201).json({ ok: true });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+app.patch(
+  "/api/galleries/:galleryId/guestbook/:entryId",
+  requireLogin,
+  async (request, response, next) => {
+    try {
+      const content = normalizeText(request.body.content);
+      if (!content || content.length > 100) {
+        return sendFieldError(
+          response,
+          "content",
+          "방명록은 1~100자로 입력해 주세요.",
+        );
+      }
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const result = await updateGuestbook(
+        entry.user.id,
+        entry.gallery.id,
+        (entries) => {
+          const guestbookEntry = entries.find(
+            (item) => item.id === request.params.entryId,
+          );
+          if (!guestbookEntry) return "NOT_FOUND";
+          if (guestbookEntry.authorId !== request.session.userId) {
+            return "FORBIDDEN";
+          }
+          guestbookEntry.content = content;
+          return "UPDATED";
+        },
+      );
+      if (result === "NOT_FOUND") {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "방명록을 찾을 수 없습니다." },
+        });
+      }
+      if (result === "FORBIDDEN") {
+        return response.status(403).json({
+          error: { code: "FORBIDDEN", message: "작성자만 수정할 수 있습니다." },
+        });
+      }
+      return response.json({ ok: true });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
+
+app.delete(
+  "/api/galleries/:galleryId/guestbook/:entryId",
+  requireLogin,
+  async (request, response, next) => {
+    try {
+      const entry = (await readAllGalleries()).find(
+        ({ gallery }) => gallery.id === request.params.galleryId,
+      );
+      if (!entry) {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "전시 공간을 찾을 수 없습니다." },
+        });
+      }
+      const result = await updateGuestbook(
+        entry.user.id,
+        entry.gallery.id,
+        (entries) => {
+          const index = entries.findIndex(
+            (item) => item.id === request.params.entryId,
+          );
+          if (index === -1) return { status: "NOT_FOUND" };
+          if (entries[index].authorId !== request.session.userId) {
+            return { status: "FORBIDDEN" };
+          }
+          entries.splice(index, 1);
+          return {
+            status: "DELETED",
+            totalItems: entries.length,
+            totalPages: Math.max(1, Math.ceil(entries.length / guestbookPageSize)),
+          };
+        },
+      );
+      if (result.status === "NOT_FOUND") {
+        return response.status(404).json({
+          error: { code: "NOT_FOUND", message: "방명록을 찾을 수 없습니다." },
+        });
+      }
+      if (result.status === "FORBIDDEN") {
+        return response.status(403).json({
+          error: { code: "FORBIDDEN", message: "작성자만 삭제할 수 있습니다." },
+        });
+      }
+      return response.json(result);
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 app.post("/api/me/galleries", requireLogin, async (request, response, next) => {
   try {

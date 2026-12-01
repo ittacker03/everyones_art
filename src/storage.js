@@ -3,6 +3,7 @@ const path = require("node:path");
 const { dataDirectory, usersFile } = require("./config");
 
 let writeQueue = Promise.resolve();
+const mutationQueues = new Map();
 
 async function ensureStorage() {
   await fs.mkdir(dataDirectory, { recursive: true });
@@ -26,7 +27,7 @@ async function readUsers() {
 
 function writeJson(file, value) {
   const temporaryFile = `${file}.${process.pid}.tmp`;
-  writeQueue = writeQueue.then(async () => {
+  const write = writeQueue.catch(() => {}).then(async () => {
     await fs.writeFile(
       temporaryFile,
       `${JSON.stringify(value, null, 2)}\n`,
@@ -34,7 +35,8 @@ function writeJson(file, value) {
     );
     await fs.rename(temporaryFile, file);
   });
-  return writeQueue;
+  writeQueue = write;
+  return write;
 }
 
 async function saveUsers(users) {
@@ -51,6 +53,82 @@ function userGalleriesFile(userId) {
 
 function userDesignsFile(userId) {
   return path.join(dataDirectory, "users", userId, "designs.json");
+}
+
+function galleryCommunityFile(userId, galleryId, name) {
+  return path.join(
+    dataDirectory,
+    "users",
+    userId,
+    "galleries",
+    galleryId,
+    `${name}.json`,
+  );
+}
+
+async function readArrayFile(file, property, label) {
+  try {
+    const contents = await fs.readFile(file, "utf8");
+    const parsed = JSON.parse(contents.replace(/^\uFEFF/, ""));
+    if (!parsed || !Array.isArray(parsed[property])) {
+      throw new Error(`${label} 저장 파일 형식이 올바르지 않습니다.`);
+    }
+    return parsed[property];
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  }
+}
+
+async function mutateArrayFile(file, property, label, update) {
+  const previous = mutationQueues.get(file) || Promise.resolve();
+  const mutation = previous.catch(() => {}).then(async () => {
+    const values = await readArrayFile(file, property, label);
+    const result = await update(values);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await writeJson(file, { schemaVersion: 1, [property]: values });
+    return result;
+  });
+  mutationQueues.set(file, mutation);
+  try {
+    return await mutation;
+  } finally {
+    if (mutationQueues.get(file) === mutation) mutationQueues.delete(file);
+  }
+}
+
+function readGalleryLikes(userId, galleryId) {
+  return readArrayFile(
+    galleryCommunityFile(userId, galleryId, "likes"),
+    "userIds",
+    "좋아요",
+  );
+}
+
+function updateGalleryLikes(userId, galleryId, update) {
+  return mutateArrayFile(
+    galleryCommunityFile(userId, galleryId, "likes"),
+    "userIds",
+    "좋아요",
+    update,
+  );
+}
+
+function readGuestbook(userId, galleryId) {
+  return readArrayFile(
+    galleryCommunityFile(userId, galleryId, "guestbook"),
+    "entries",
+    "방명록",
+  );
+}
+
+function updateGuestbook(userId, galleryId, update) {
+  return mutateArrayFile(
+    galleryCommunityFile(userId, galleryId, "guestbook"),
+    "entries",
+    "방명록",
+    update,
+  );
 }
 
 async function readArtworks(userId) {
@@ -138,6 +216,10 @@ module.exports = {
   readGalleries,
   readAllGalleries,
   saveGalleries,
+  readGalleryLikes,
+  updateGalleryLikes,
+  readGuestbook,
+  updateGuestbook,
   readDesigns,
   saveDesigns,
   userArtworksFile,

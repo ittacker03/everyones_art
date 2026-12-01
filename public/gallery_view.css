@@ -23,6 +23,106 @@
   margin: 10px 0;
   white-space: nowrap;
 }
+.view-like-control {
+  min-width: 150px;
+  text-align: right;
+}
+#like-button,
+.guestbook-entry-actions button,
+.guestbook-form-actions button,
+.guestbook-pagination button,
+#guestbook-open {
+  padding: 8px 12px;
+  border: 1px solid #ddd6df;
+  border-radius: 8px;
+  color: #4c394b;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+#like-button.liked {
+  color: #b8325c;
+  border-color: #efb6c8;
+  background: #fff4f7;
+}
+#like-button:disabled,
+.guestbook-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+#guestbook-section {
+  max-width: 760px;
+  margin: 42px auto 0;
+  scroll-margin-top: 20px;
+}
+#guestbook-section h2 {
+  margin-bottom: 12px;
+}
+.guestbook-entry {
+  padding: 16px 0;
+  border-bottom: 1px solid #e8e1e9;
+}
+.guestbook-entry-author {
+  margin: 0 0 8px;
+  color: #746b77;
+  font-size: 0.9rem;
+}
+.guestbook-entry-content {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.guestbook-entry-actions,
+.guestbook-form-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.guestbook-entry-actions button,
+.guestbook-form-actions button,
+.guestbook-pagination button,
+#guestbook-open {
+  font-size: 0.9rem;
+}
+.guestbook-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+#guestbook-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#guestbook-page-numbers button {
+  min-width: 36px;
+  padding: 7px;
+  border: 0;
+  border-radius: 8px;
+  color: #625a68;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+#guestbook-page-numbers button.current-page {
+  color: #fff;
+  background: #8d5cf6;
+}
+#guestbook-form {
+  margin-top: 16px;
+}
+#guestbook-form label {
+  margin-top: 0;
+}
+#guestbook-content,
+.guestbook-inline-editor textarea {
+  min-height: 90px;
+}
+.guestbook-inline-editor {
+  margin-top: 10px;
+}
 #gallery-canvas {
   display: block;
   width: 100%;
@@ -34,5 +134,11 @@
 @media (max-width: 600px) {
   .view-heading {
     flex-direction: column;
+  }
+  .view-like-control {
+    text-align: left;
+  }
+  .guestbook-pagination {
+    gap: 6px;
   }
 }

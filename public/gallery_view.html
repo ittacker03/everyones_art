@@ -26,9 +26,33 @@
           <p id="gallery-description"></p>
           <p>작가 <a id="gallery-owner"></a></p>
         </div>
-        <p class="view-like-count">♡ <span id="like-count">0</span></p>
+        <div class="view-like-control">
+          <button id="like-button" type="button" aria-pressed="false">♡ 좋아요</button>
+          <p class="view-like-count">좋아요 <span id="like-count">0</span>개</p>
+          <p id="like-error" class="error" role="alert"></p>
+        </div>
       </header>
       <canvas id="gallery-canvas" width="960" height="680" aria-label="아이소메트릭 전시 공간"></canvas>
+      <section id="guestbook-section" aria-labelledby="guestbook-title">
+        <h2 id="guestbook-title">방명록</h2>
+        <p id="guestbook-error" class="error" role="alert"></p>
+        <div id="guestbook-list" aria-live="polite"></div>
+        <nav class="guestbook-pagination" aria-label="방명록 페이지">
+          <button id="guestbook-previous" type="button">이전 페이지</button>
+          <div id="guestbook-page-numbers"></div>
+          <button id="guestbook-next" type="button">다음 페이지</button>
+        </nav>
+        <button id="guestbook-open" type="button">방명록 작성</button>
+        <form id="guestbook-form" hidden>
+          <label for="guestbook-content">방명록 내용</label>
+          <textarea id="guestbook-content" maxlength="100" required></textarea>
+          <small id="guestbook-character-count">0 / 100자</small>
+          <div class="guestbook-form-actions">
+            <button type="submit">등록</button>
+            <button id="guestbook-cancel" type="button">취소</button>
+          </div>
+        </form>
+      </section>
     </main>
     <script src="/gallery_view.js"></script>
   </body>

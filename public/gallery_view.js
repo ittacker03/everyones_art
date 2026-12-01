@@ -1,5 +1,10 @@
 const query = new URLSearchParams(window.location.search);
 const galleryId = query.get("galleryId");
+const initialPage = Number(query.get("guestbookPage") || 1);
+let guestbookPage = Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1;
+let guestbookTotalPages = 1;
+let currentUser = null;
+let likedByMe = false;
 const canvas = document.querySelector("#gallery-canvas");
 const context = canvas.getContext("2d");
 const center = { x: 480, y: 120 };
@@ -23,6 +28,247 @@ function loadImage(url) {
     image.addEventListener("error", reject, { once: true });
     image.src = url;
   });
+}
+
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+  const result = await response.json();
+  if (response.status === 401) {
+    window.location.href = "/sign-in";
+    throw new Error("로그인이 필요합니다.");
+  }
+  if (!response.ok) {
+    throw new Error(result.error?.message || "요청을 처리하지 못했습니다.");
+  }
+  return result;
+}
+
+function updateLikeButton(count) {
+  document.querySelector("#like-count").textContent = count;
+  const button = document.querySelector("#like-button");
+  button.setAttribute("aria-pressed", String(likedByMe));
+  button.textContent = likedByMe ? "♥ 좋아요 취소" : "♡ 좋아요";
+  button.classList.toggle("liked", likedByMe);
+}
+
+function updateGuestbookPageUrl() {
+  const url = new URL(window.location.href);
+  if (guestbookPage === 1) {
+    url.searchParams.delete("guestbookPage");
+  } else {
+    url.searchParams.set("guestbookPage", guestbookPage);
+  }
+  window.history.replaceState(null, "", url);
+}
+
+function updateCharacterCount(textarea, counter) {
+  counter.textContent = `${textarea.value.length} / 100자`;
+}
+
+function makeGuestbookEditor(entry, contentElement) {
+  const form = document.createElement("form");
+  form.className = "guestbook-inline-editor";
+  const textarea = document.createElement("textarea");
+  textarea.maxLength = 100;
+  textarea.required = true;
+  textarea.value = entry.content;
+  const count = document.createElement("small");
+  updateCharacterCount(textarea, count);
+  textarea.addEventListener("input", () => updateCharacterCount(textarea, count));
+  const actions = document.createElement("div");
+  actions.className = "guestbook-form-actions";
+  const saveButton = document.createElement("button");
+  saveButton.type = "submit";
+  saveButton.textContent = "수정 완료";
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.textContent = "취소";
+  cancelButton.addEventListener("click", () => loadGuestbook(guestbookPage));
+  actions.append(saveButton, cancelButton);
+  form.append(textarea, count, actions);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    saveButton.disabled = true;
+    try {
+      await requestJson(
+        `/api/galleries/${encodeURIComponent(galleryId)}/guestbook/${encodeURIComponent(entry.id)}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ content: textarea.value }),
+        },
+      );
+      window.location.reload();
+    } catch (error) {
+      document.querySelector("#guestbook-error").textContent = error.message;
+      saveButton.disabled = false;
+    }
+  });
+  contentElement.replaceWith(form);
+}
+
+function renderGuestbookEntries(entries) {
+  const list = document.querySelector("#guestbook-list");
+  list.replaceChildren();
+  entries.forEach((entry) => {
+    const article = document.createElement("article");
+    article.className = "guestbook-entry";
+    const author = document.createElement("p");
+    author.className = "guestbook-entry-author";
+    author.textContent =
+      `${entry.authorUsername} · ${new Date(entry.createdAt).toLocaleDateString("ko-KR")}`;
+    const content = document.createElement("p");
+    content.className = "guestbook-entry-content";
+    content.textContent = entry.content;
+    article.append(author, content);
+    if (entry.canEdit) {
+      const actions = document.createElement("div");
+      actions.className = "guestbook-entry-actions";
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.textContent = "수정";
+      editButton.addEventListener("click", () =>
+        makeGuestbookEditor(entry, content),
+      );
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = "삭제";
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm("방명록을 삭제할까요?")) return;
+        deleteButton.disabled = true;
+        try {
+          const result = await requestJson(
+            `/api/galleries/${encodeURIComponent(galleryId)}/guestbook/${encodeURIComponent(entry.id)}`,
+            { method: "DELETE" },
+          );
+          guestbookPage = Math.min(guestbookPage, result.totalPages);
+          updateGuestbookPageUrl();
+          window.location.reload();
+        } catch (error) {
+          document.querySelector("#guestbook-error").textContent = error.message;
+          deleteButton.disabled = false;
+        }
+      });
+      actions.append(editButton, deleteButton);
+      article.appendChild(actions);
+    }
+    list.appendChild(article);
+  });
+}
+
+function renderGuestbookPagination(page, totalPages) {
+  const previous = document.querySelector("#guestbook-previous");
+  const next = document.querySelector("#guestbook-next");
+  const numbers = document.querySelector("#guestbook-page-numbers");
+  previous.disabled = page <= 1;
+  next.disabled = page >= totalPages;
+  numbers.replaceChildren();
+  const visiblePages = [...new Set([1, page - 1, page, page + 1, totalPages])]
+    .filter((number) => number >= 1 && number <= totalPages)
+    .sort((left, right) => left - right);
+  let priorPage = 0;
+  visiblePages.forEach((number) => {
+    if (number - priorPage > 1) {
+      const ellipsis = document.createElement("span");
+      ellipsis.textContent = "...";
+      numbers.appendChild(ellipsis);
+    }
+    const pageButton = document.createElement("button");
+    pageButton.type = "button";
+    pageButton.textContent = number;
+    pageButton.setAttribute("aria-label", `${number}페이지`);
+    if (number === page) {
+      pageButton.className = "current-page";
+      pageButton.setAttribute("aria-current", "page");
+    }
+    pageButton.addEventListener("click", () => changeGuestbookPage(number));
+    numbers.appendChild(pageButton);
+    priorPage = number;
+  });
+}
+
+async function loadGuestbook(page = guestbookPage) {
+  const error = document.querySelector("#guestbook-error");
+  error.textContent = "";
+  const result = await requestJson(
+    `/api/galleries/${encodeURIComponent(galleryId)}/guestbook?page=${page}`,
+  );
+  guestbookPage = result.pagination.page;
+  guestbookTotalPages = result.pagination.totalPages;
+  updateGuestbookPageUrl();
+  renderGuestbookEntries(result.entries);
+  renderGuestbookPagination(guestbookPage, guestbookTotalPages);
+}
+
+async function changeGuestbookPage(page) {
+  if (page < 1 || page > guestbookTotalPages || page === guestbookPage) return;
+  try {
+    await loadGuestbook(page);
+    document.querySelector("#guestbook-section").scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  } catch (error) {
+    document.querySelector("#guestbook-error").textContent = error.message;
+  }
+}
+
+function initializeGuestbookForm() {
+  const form = document.querySelector("#guestbook-form");
+  const textarea = document.querySelector("#guestbook-content");
+  const count = document.querySelector("#guestbook-character-count");
+  const openButton = document.querySelector("#guestbook-open");
+  const cancelButton = document.querySelector("#guestbook-cancel");
+  textarea.addEventListener("input", () => updateCharacterCount(textarea, count));
+  openButton.addEventListener("click", () => {
+    if (!currentUser) {
+      window.location.href = "/sign-in";
+      return;
+    }
+    form.hidden = false;
+    openButton.hidden = true;
+    textarea.focus();
+  });
+  cancelButton.addEventListener("click", () => {
+    form.reset();
+    updateCharacterCount(textarea, count);
+    form.hidden = true;
+    openButton.hidden = false;
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submitButton = form.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    try {
+      await requestJson(
+        `/api/galleries/${encodeURIComponent(galleryId)}/guestbook`,
+        {
+          method: "POST",
+          body: JSON.stringify({ content: textarea.value }),
+        },
+      );
+      form.reset();
+      updateCharacterCount(textarea, count);
+      form.hidden = true;
+      openButton.hidden = false;
+      await loadGuestbook(guestbookPage);
+    } catch (error) {
+      document.querySelector("#guestbook-error").textContent = error.message;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+  document.querySelector("#guestbook-previous").addEventListener("click", () =>
+    changeGuestbookPage(guestbookPage - 1),
+  );
+  document.querySelector("#guestbook-next").addEventListener("click", () =>
+    changeGuestbookPage(guestbookPage + 1),
+  );
 }
 
 function drawFace(image, points, flipX = false, sourceSize = 32) {
@@ -157,9 +403,11 @@ async function renderGallery(gallery, designs, artworks) {
 
 async function initialize() {
   if (!galleryId) throw new Error("전시 공간을 찾을 수 없습니다.");
-  const response = await fetch(`/api/galleries/${encodeURIComponent(galleryId)}`);
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message || "전시 공간을 불러오지 못했습니다.");
+  const [result, authResult] = await Promise.all([
+    requestJson(`/api/galleries/${encodeURIComponent(galleryId)}`),
+    requestJson("/api/auth/me"),
+  ]);
+  currentUser = authResult.user;
   document.querySelector("#gallery-title").textContent = result.gallery.name;
   document.querySelector("#gallery-description").textContent =
     result.gallery.description || "전시 공간 소개가 없습니다.";
@@ -168,8 +416,31 @@ async function initialize() {
     `/gallery-user?username=${encodeURIComponent(result.owner.username)}`;
   document.querySelector("#owner-galleries-link").href =
     `/gallery-user?username=${encodeURIComponent(result.owner.username)}`;
-  document.querySelector("#like-count").textContent = result.likeCount;
+  likedByMe = result.likedByMe;
+  updateLikeButton(result.likeCount);
+  document.querySelector("#like-button").addEventListener("click", async () => {
+    if (!currentUser) {
+      window.location.href = "/sign-in";
+      return;
+    }
+    const button = document.querySelector("#like-button");
+    button.disabled = true;
+    try {
+      const response = await requestJson(
+        `/api/galleries/${encodeURIComponent(galleryId)}/like`,
+        { method: likedByMe ? "DELETE" : "PUT" },
+      );
+      likedByMe = response.likedByMe;
+      updateLikeButton(response.likeCount);
+    } catch (error) {
+      document.querySelector("#like-error").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+  initializeGuestbookForm();
   await renderGallery(result.gallery, result.designs, result.artworks);
+  await loadGuestbook();
 }
 
 initialize().catch((error) => {
