@@ -1,11 +1,22 @@
 const fs = require("node:fs/promises");
 const { constants: fsConstants } = require("node:fs");
+const crypto = require("node:crypto");
 const path = require("node:path");
 const { dataDirectory, usersFile, uploadsDirectory } = require("./config");
 const seedDirectory = path.join(__dirname, "..", "seed-data");
 
 let writeQueue = Promise.resolve();
 const mutationQueues = new Map();
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (error, derivedKey) => {
+      if (error) return reject(error);
+      resolve(`${salt}:${derivedKey.toString("hex")}`);
+    });
+  });
+}
 
 async function copyDirectoryContents(source, destination) {
   let entries;
@@ -33,32 +44,77 @@ async function copyDirectoryContents(source, destination) {
 
 async function ensureStorage() {
   await fs.mkdir(dataDirectory, { recursive: true });
+  let hasUsersFile = true;
   try {
     await fs.access(usersFile);
-    return;
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
+    hasUsersFile = false;
   }
-  await copyDirectoryContents(
-    path.join(seedDirectory, "store", "users"),
-    path.join(dataDirectory, "users"),
-  );
-  await copyDirectoryContents(path.join(seedDirectory, "media"), uploadsDirectory);
-  try {
-    await fs.copyFile(
-      path.join(seedDirectory, "store", "users.json"),
-      usersFile,
-      fsConstants.COPYFILE_EXCL,
+  if (!hasUsersFile) {
+    await copyDirectoryContents(
+      path.join(seedDirectory, "store", "users"),
+      path.join(dataDirectory, "users"),
     );
-  } catch (error) {
-    if (error.code !== "EEXIST" && error.code !== "ENOENT") throw error;
+    await copyDirectoryContents(
+      path.join(seedDirectory, "media"),
+      uploadsDirectory,
+    );
+    try {
+      await fs.copyFile(
+        path.join(seedDirectory, "store", "users.json"),
+        usersFile,
+        fsConstants.COPYFILE_EXCL,
+      );
+    } catch (error) {
+      if (error.code !== "EEXIST" && error.code !== "ENOENT") throw error;
+    }
+    try {
+      await fs.access(usersFile);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      await writeJson(usersFile, { schemaVersion: 1, users: [] });
+    }
   }
+  await configureSeedPassword();
+}
+
+async function configureSeedPassword() {
+  const passwordMap = process.env.SEED_DEMO_PASSWORDS;
+  if (passwordMap === undefined || passwordMap === "") return;
+  let passwords;
   try {
-    await fs.access(usersFile);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    await writeJson(usersFile, { schemaVersion: 1, users: [] });
+    passwords = JSON.parse(passwordMap);
+  } catch {
+    throw new Error("SEED_DEMO_PASSWORDS는 ID별 비밀번호 JSON이어야 합니다.");
   }
+  if (
+    !passwords ||
+    Array.isArray(passwords) ||
+    typeof passwords !== "object"
+  ) {
+    throw new Error("SEED_DEMO_PASSWORDS는 ID별 비밀번호 JSON이어야 합니다.");
+  }
+  const contents = await fs.readFile(usersFile, "utf8");
+  const parsed = JSON.parse(contents.replace(/^\uFEFF/, ""));
+  if (!parsed || !Array.isArray(parsed.users)) {
+    throw new Error("사용자 저장 파일 형식이 올바르지 않습니다.");
+  }
+  let updated = false;
+  for (const user of parsed.users) {
+    if (user.passwordHash !== null || !Object.hasOwn(passwords, user.username)) {
+      continue;
+    }
+    const password = passwords[user.username];
+    if (typeof password !== "string" || password.length < 4) {
+      throw new Error(
+        `SEED_DEMO_PASSWORDS의 ${user.username} 비밀번호는 4자 이상이어야 합니다.`,
+      );
+    }
+    user.passwordHash = await hashPassword(password);
+    updated = true;
+  }
+  if (updated) await writeJson(usersFile, parsed);
 }
 
 async function readUsers() {
