@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "galleries": [
+    {
+      "id": "g_80b64205-7843-4fc8-a230-d81e61fe692e",
+      "name": "전시장 1",
+      "description": "test",
+      "blocks": [
+        {
+          "id": "b_local_1796094206145_4da1bcfdd3b91",
+          "x": 0,
+          "y": 19,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094206463_2fdc08693d2118",
+          "x": 0,
+          "y": 18,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094206628_641848e0a52b78",
+          "x": 0,
+          "y": 17,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094206779_87dda38c00923",
+          "x": 0,
+          "y": 16,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094206894_b417f625c45fd8",
+          "x": 0,
+          "y": 15,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207030_fe39bd3e4ab3",
+          "x": 0,
+          "y": 14,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207156_39431958652ab",
+          "x": 0,
+          "y": 13,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207317_9a6cf535f9a11",
+          "x": 0,
+          "y": 12,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207580_ed572ec3fb941",
+          "x": 0,
+          "y": 11,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207736_d7dd9560a7f6a8",
+          "x": 0,
+          "y": 10,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094207861_4885f49134d0e8",
+          "x": 0,
+          "y": 9,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208008_1f0446bc5dd1c",
+          "x": 0,
+          "y": 8,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208153_0fe2e14558cdf",
+          "x": 0,
+          "y": 7,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208300_52f9547d2601e8",
+          "x": 0,
+          "y": 6,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208437_6482e8ef02dd8",
+          "x": 0,
+          "y": 5,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208596_9bfcaeb3c622c8",
+          "x": 0,
+          "y": 4,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094208853_8ff6f8068ea8b8",
+          "x": 0,
+          "y": 3,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094209005_5a1952edd00f98",
+          "x": 0,
+          "y": 2,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094209156_56e7ad104ace",
+          "x": 0,
+          "y": 1,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094209453_85b658a0a5cf6",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210233_a6e553d9db8358",
+          "x": 1,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210384_d1a20cfaf8ead8",
+          "x": 2,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210520_19dad2a4008ea8",
+          "x": 3,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210667_c5b46cd851c978",
+          "x": 4,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210823_35d9a9461fdc",
+          "x": 5,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094210949_f3cbb981f9d978",
+          "x": 6,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211089_1b022a9e2c6a08",
+          "x": 7,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211215_e835860acdbbe8",
+          "x": 8,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211482_3dc53b356082f8",
+          "x": 9,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211629_5932c5707614a",
+          "x": 10,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211749_b55eddd1d51a18",
+          "x": 11,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094211889_946f13d3ebf5f",
+          "x": 12,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212032_06016c0cfab14",
+          "x": 13,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212272_9b880856393cd8",
+          "x": 14,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212424_9f043579bd8ff8",
+          "x": 15,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212575_2e9906ca38cd38",
+          "x": 16,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212728_2c738aa861e71",
+          "x": 17,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094212852_e262f7738c66b",
+          "x": 18,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094213017_29bc9cec4aa2b8",
+          "x": 19,
+          "y": 0,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094292616_a7188c946ca4a",
+          "x": 9,
+          "y": 10,
+          "z": 0,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        },
+        {
+          "id": "b_local_1796094295334_1ff02fc0ee5e2",
+          "x": 9,
+          "y": 10,
+          "z": 1,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": {
+            "artworkId": "a_53df173c-0a4a-4b1a-b7e7-3f9ec9e520b1"
+          }
+        },
+        {
+          "id": "b_local_1796094297011_2e81cd64ad4978",
+          "x": 9,
+          "y": 10,
+          "z": 2,
+          "designId": "d_cf3c5eac-da94-46c0-aa44-6c01e7e3f79e",
+          "frame": null
+        }
+      ],
+      "coverExtension": null,
+      "coverRev": 0,
+      "createdAt": "2026-12-01T03:00:25.052Z",
+      "updatedAt": "2026-12-01T03:05:21.873Z"
+    }
+  ]
+}

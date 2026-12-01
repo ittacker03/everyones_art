@@ -1,12 +1,58 @@
 const fs = require("node:fs/promises");
+const { constants: fsConstants } = require("node:fs");
 const path = require("node:path");
-const { dataDirectory, usersFile } = require("./config");
+const { dataDirectory, usersFile, uploadsDirectory } = require("./config");
+const seedDirectory = path.join(__dirname, "..", "seed-data");
 
 let writeQueue = Promise.resolve();
 const mutationQueues = new Map();
 
+async function copyDirectoryContents(source, destination) {
+  let entries;
+  try {
+    entries = await fs.readdir(source, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  await fs.mkdir(destination, { recursive: true });
+  for (const entry of entries) {
+    const sourcePath = path.join(source, entry.name);
+    const destinationPath = path.join(destination, entry.name);
+    if (entry.isDirectory()) {
+      await copyDirectoryContents(sourcePath, destinationPath);
+      continue;
+    }
+    try {
+      await fs.copyFile(sourcePath, destinationPath, fsConstants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
+
 async function ensureStorage() {
   await fs.mkdir(dataDirectory, { recursive: true });
+  try {
+    await fs.access(usersFile);
+    return;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  await copyDirectoryContents(
+    path.join(seedDirectory, "store", "users"),
+    path.join(dataDirectory, "users"),
+  );
+  await copyDirectoryContents(path.join(seedDirectory, "media"), uploadsDirectory);
+  try {
+    await fs.copyFile(
+      path.join(seedDirectory, "store", "users.json"),
+      usersFile,
+      fsConstants.COPYFILE_EXCL,
+    );
+  } catch (error) {
+    if (error.code !== "EEXIST" && error.code !== "ENOENT") throw error;
+  }
   try {
     await fs.access(usersFile);
   } catch (error) {

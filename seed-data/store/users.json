@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "users": [
+    {
+      "id": "u_130f49e6-6d96-4f08-962d-1d279e010b2d",
+      "username": "test",
+      "usernameKey": "test",
+      "passwordHash": null,
+      "createdAt": "2026-12-01T02:59:51.888Z"
+    }
+  ]
+}

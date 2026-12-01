@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "artworks": [
+    {
+      "id": "a_53df173c-0a4a-4b1a-b7e7-3f9ec9e520b1",
+      "title": "test artwork",
+      "titleKey": "test artwork",
+      "description": "test",
+      "createdAt": "2026-12-01T03:04:43.669Z",
+      "updatedAt": "2026-12-01T03:04:43.669Z",
+      "rev": 1
+    }
+  ]
+}
