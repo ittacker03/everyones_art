@@ -140,5 +140,17 @@
   }
   .guestbook-pagination {
     gap: 6px;
+    flex-wrap: wrap;
+  }
+  #guestbook-page-numbers {
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .guestbook-pagination button {
+    padding: 7px;
+  }
+  #guestbook-page-numbers button {
+    min-width: 30px;
   }
 }

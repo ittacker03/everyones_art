@@ -188,14 +188,20 @@ async function loadArtworks() {
     item.querySelector("p").textContent = artwork.description;
     item.querySelector("img").alt = artwork.title;
     item.querySelector("button").addEventListener("click", () => openArtworkEditor(artwork));
-    item.querySelectorAll("button")[1].addEventListener("click", async () => {
+    item.querySelectorAll("button")[1].addEventListener("click", async (event) => {
       if (!window.confirm("이 작품을 삭제할까요?")) return;
-      const response = await fetch(`/api/me/artworks/${artwork.id}`, { method: "DELETE" });
-      if (!response.ok) {
-        showError("작품을 삭제하지 못했습니다.");
-        return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/me/artworks/${artwork.id}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) throw new Error("artwork deletion failed");
+        await loadArtworks();
+      } catch {
+        showError("작품을 삭제하지 못했습니다. 다시 시도해 주세요.");
+        button.disabled = false;
       }
-      await loadArtworks();
     });
     list.appendChild(item);
   });

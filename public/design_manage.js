@@ -25,16 +25,22 @@ function renderDesigns(designs) {
     renderThumbnail(design, item.querySelector("canvas")).catch(() => {
       showError("디자인 썸네일을 불러오지 못했습니다.");
     });
-    item.querySelector(".danger-button").addEventListener("click", async () => {
+    item.querySelector(".danger-button").addEventListener("click", async (event) => {
       if (!window.confirm("이 디자인을 삭제할까요? 사용 중인 블록은 기본 회색으로 바뀝니다.")) {
         return;
       }
-      const response = await fetch(`/api/me/designs/${design.id}`, { method: "DELETE" });
-      if (!response.ok) {
-        showError("디자인을 삭제하지 못했습니다.");
-        return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/me/designs/${design.id}`, {
+          method: "DELETE",
+        });
+        if (!response.ok) throw new Error("design deletion failed");
+        await loadDesigns();
+      } catch {
+        showError("디자인을 삭제하지 못했습니다. 다시 시도해 주세요.");
+        button.disabled = false;
       }
-      await loadDesigns();
     });
     list.appendChild(item);
   });

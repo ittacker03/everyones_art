@@ -16,6 +16,7 @@ const {
   updateGalleryLikes,
   readGuestbook,
   updateGuestbook,
+  deleteGalleryCommunity,
   readDesigns,
   saveDesigns,
 } = require("./storage");
@@ -1234,6 +1235,7 @@ app.delete(
       const [gallery] = galleries.splice(index, 1);
       await saveGalleries(request.session.userId, galleries);
       await deleteGalleryCover(request.session.userId, gallery);
+      await deleteGalleryCommunity(request.session.userId, gallery.id);
       return response.json({ ok: true });
     } catch (error) {
       return next(error);
@@ -1403,11 +1405,44 @@ app.delete(
   },
 );
 
+app.use((request, response) => {
+  if (request.path.startsWith("/api/")) {
+    return response.status(404).json({
+      error: { code: "NOT_FOUND", message: "요청한 API를 찾을 수 없습니다." },
+    });
+  }
+  return response.status(404).send("요청한 페이지를 찾을 수 없습니다.");
+});
+
 app.use((error, request, response, next) => {
-  console.error(error);
   if (response.headersSent) return next(error);
-  return response.status(500).json({
-    error: { code: "SERVER_ERROR", message: "서버 오류가 발생했습니다." },
+  const knownErrors = {
+    "entity.parse.failed": {
+      status: 400,
+      code: "INVALID_JSON",
+      message: "요청 본문 JSON 형식이 올바르지 않습니다.",
+    },
+    "entity.too.large": {
+      status: 413,
+      code: "PAYLOAD_TOO_LARGE",
+      message: "요청 본문이 허용 크기를 초과했습니다.",
+    },
+    "encoding.unsupported": {
+      status: 415,
+      code: "UNSUPPORTED_ENCODING",
+      message: "지원하지 않는 요청 인코딩입니다.",
+    },
+  };
+  const knownError = knownErrors[error.type];
+  if (!knownError) console.error(error);
+  const responseError = knownError
+    ? { code: knownError.code, message: knownError.message }
+    : {
+        code: "SERVER_ERROR",
+        message: "서버 오류가 발생했습니다.",
+      };
+  return response.status(knownError?.status || 500).json({
+    error: responseError,
   });
 });
 

@@ -18,6 +18,188 @@ function hashPassword(password) {
   });
 }
 
+function isStorageId(value, prefix) {
+  return (
+    typeof value === "string" &&
+    new RegExp(`^${prefix}_[A-Za-z0-9-]+$`).test(value)
+  );
+}
+
+async function readDirectory(directory) {
+  try {
+    return await fs.readdir(directory, { withFileTypes: true });
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  }
+}
+
+async function removeOrphanedFiles(directory, allowedNames, pattern) {
+  let removed = 0;
+  for (const entry of await readDirectory(directory)) {
+    if (
+      entry.isFile() &&
+      pattern.test(entry.name) &&
+      !allowedNames.has(entry.name)
+    ) {
+      await fs.unlink(path.join(directory, entry.name));
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+async function removeTemporaryFiles(directory) {
+  let removed = 0;
+  for (const entry of await readDirectory(directory)) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      removed += await removeTemporaryFiles(entryPath);
+    } else if (entry.isFile() && /\.tmp$/.test(entry.name)) {
+      await fs.unlink(entryPath);
+      removed += 1;
+    }
+  }
+  return removed;
+}
+
+async function cleanUserUploadFiles(user, galleries, artworks, designs) {
+  let removed = 0;
+  const artworkIds = new Set(
+    artworks.filter((item) => isStorageId(item.id, "a")).map((item) => item.id),
+  );
+  const designIds = new Set(
+    designs.filter((item) => isStorageId(item.id, "d")).map((item) => item.id),
+  );
+  const galleryIds = new Set(
+    galleries
+      .filter((item) => isStorageId(item.id, "g"))
+      .map((item) => item.id),
+  );
+
+  removed += await removeOrphanedFiles(
+    path.join(uploadsDirectory, "artworks", user.id),
+    new Set([...artworkIds].map((id) => `${id}.png`)),
+    /^a_[A-Za-z0-9-]+\.png$/,
+  );
+
+  const designsDirectory = path.join(uploadsDirectory, "designs", user.id);
+  for (const entry of await readDirectory(designsDirectory)) {
+    if (!entry.isDirectory() || !isStorageId(entry.name, "d")) continue;
+    if (!designIds.has(entry.name)) {
+      await fs.rm(path.join(designsDirectory, entry.name), {
+        recursive: true,
+        force: true,
+      });
+      removed += 1;
+      continue;
+    }
+    removed += await removeOrphanedFiles(
+      path.join(designsDirectory, entry.name),
+      new Set(["front.png", "side.png", "top.png"]),
+      /^[A-Za-z0-9_-]+\.png$/,
+    );
+  }
+
+  const allowedCovers = new Set();
+  for (const gallery of galleries) {
+    if (!isStorageId(gallery.id, "g")) continue;
+    if (gallery.coverExtension === "png" || gallery.coverExtension === "jpg") {
+      allowedCovers.add(`${gallery.id}.${gallery.coverExtension}`);
+    }
+  }
+  removed += await removeOrphanedFiles(
+    path.join(uploadsDirectory, "galleries", user.id),
+    allowedCovers,
+    /^g_[A-Za-z0-9-]+\.(png|jpg)$/,
+  );
+
+  const galleryDataDirectory = path.join(
+    dataDirectory,
+    "users",
+    user.id,
+    "galleries",
+  );
+  for (const entry of await readDirectory(galleryDataDirectory)) {
+    if (!entry.isDirectory() || !isStorageId(entry.name, "g")) continue;
+    const galleryDirectory = path.join(galleryDataDirectory, entry.name);
+    if (!galleryIds.has(entry.name)) {
+      await fs.rm(galleryDirectory, { recursive: true, force: true });
+      removed += 1;
+      continue;
+    }
+    for (const file of await readDirectory(galleryDirectory)) {
+      if (
+        file.isFile() &&
+        !["guestbook.json", "likes.json"].includes(file.name)
+      ) {
+        await fs.unlink(path.join(galleryDirectory, file.name));
+        removed += 1;
+      }
+    }
+  }
+  return removed;
+}
+
+async function cleanupOrphanedFiles() {
+  const contents = await fs.readFile(usersFile, "utf8");
+  const parsed = JSON.parse(contents.replace(/^\uFEFF/, ""));
+  if (!parsed || !Array.isArray(parsed.users)) {
+    throw new Error("사용자 저장 파일 형식이 올바르지 않습니다.");
+  }
+  const users = parsed.users.filter((user) => isStorageId(user.id, "u"));
+  const userIds = new Set(users.map((user) => user.id));
+  let removed = await removeTemporaryFiles(dataDirectory);
+  for (const entry of await readDirectory(path.join(dataDirectory, "users"))) {
+    if (
+      entry.isDirectory() &&
+      isStorageId(entry.name, "u") &&
+      !userIds.has(entry.name)
+    ) {
+      await fs.rm(path.join(dataDirectory, "users", entry.name), {
+        recursive: true,
+        force: true,
+      });
+      removed += 1;
+    }
+  }
+  for (const category of ["artworks", "designs", "galleries"]) {
+    const categoryDirectory = path.join(uploadsDirectory, category);
+    for (const entry of await readDirectory(categoryDirectory)) {
+      if (
+        entry.isDirectory() &&
+        isStorageId(entry.name, "u") &&
+        !userIds.has(entry.name)
+      ) {
+        await fs.rm(path.join(categoryDirectory, entry.name), {
+          recursive: true,
+          force: true,
+        });
+        removed += 1;
+      }
+    }
+  }
+  for (const user of users) {
+    const [galleries, artworks, designs] = await Promise.all([
+      readGalleries(user.id),
+      readArtworks(user.id),
+      readDesigns(user.id),
+    ]);
+    removed += await cleanUserUploadFiles(user, galleries, artworks, designs);
+  }
+  return removed;
+}
+
+async function deleteGalleryCommunity(userId, galleryId) {
+  if (!isStorageId(userId, "u") || !isStorageId(galleryId, "g")) {
+    throw new Error("전시 공간 저장 경로 ID가 올바르지 않습니다.");
+  }
+  await fs.rm(
+    path.join(dataDirectory, "users", userId, "galleries", galleryId),
+    { recursive: true, force: true },
+  );
+}
+
 async function copyDirectoryContents(source, destination) {
   let entries;
   try {
@@ -311,6 +493,8 @@ async function saveDesigns(userId, designs) {
 
 module.exports = {
   ensureStorage,
+  cleanupOrphanedFiles,
+  deleteGalleryCommunity,
   readUsers,
   saveUsers,
   readArtworks,

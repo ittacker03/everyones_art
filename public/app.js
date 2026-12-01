@@ -31,9 +31,9 @@ function setLoggedIn(user) {
   document.querySelector("#mypage-link").hidden = false;
   document.querySelector("#logout-button").hidden = false;
   loadArtworks().catch(() => showArtworkError("작품 목록을 불러오지 못했습니다."));
-  loadGalleries().catch(() => showGalleryError("전시 공간 목록을 불러오지 못했습니다."));
-  loadAccountSummary().catch(() => showGalleryError("사용자 정보를 불러오지 못했습니다."));
-  loadDesignCount().catch(() => showGalleryError("블록 디자인 수를 불러오지 못했습니다."));
+  loadGalleries().catch(() => showGalleryListError("전시 공간 목록을 불러오지 못했습니다."));
+  loadAccountSummary().catch(() => showGalleryListError("사용자 정보를 불러오지 못했습니다."));
+  loadDesignCount().catch(() => showGalleryListError("블록 디자인 수를 불러오지 못했습니다."));
 }
 
 function setLoggedOut() {
@@ -119,6 +119,10 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
 
 function showGalleryError(message) {
   document.querySelector("#gallery-cover-error").textContent = message;
+}
+
+function showGalleryListError(message = "") {
+  document.querySelector("#gallery-management-error").textContent = message;
 }
 
 function clearGalleryErrors() {
@@ -214,6 +218,7 @@ async function loadGalleries() {
   const response = await fetch("/api/me/galleries");
   if (!response.ok) throw new Error("galleries request failed");
   const { galleries } = await response.json();
+  showGalleryListError();
   const list = document.querySelector("#gallery-list");
   list.replaceChildren();
   galleries.forEach((gallery) => {
@@ -237,11 +242,17 @@ async function loadGalleries() {
     });
     item.querySelectorAll("button")[1].addEventListener("click", async () => {
       if (!window.confirm("이 전시 공간을 삭제할까요?")) return;
-      const deleteResponse = await fetch(`/api/me/galleries/${gallery.id}`, {
-        method: "DELETE",
-      });
-      if (deleteResponse.ok) {
+      const deleteButton = item.querySelectorAll("button")[1];
+      deleteButton.disabled = true;
+      try {
+        const deleteResponse = await fetch(`/api/me/galleries/${gallery.id}`, {
+          method: "DELETE",
+        });
+        if (!deleteResponse.ok) throw new Error("delete failed");
         await Promise.all([loadGalleries(), loadAccountSummary()]);
+      } catch {
+        showGalleryListError("전시 공간을 삭제하지 못했습니다. 다시 시도해 주세요.");
+        deleteButton.disabled = false;
       }
     });
     list.appendChild(item);

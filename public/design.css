@@ -141,4 +141,7 @@
     align-items: flex-start;
     flex-direction: column;
   }
+  .design-card {
+    flex-wrap: wrap;
+  }
 }

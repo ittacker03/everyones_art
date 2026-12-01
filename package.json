@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed:export": "node scripts/export-seed-data.js",
+    "test": "node --test",
     "check": "node --check src/app.js && node --check src/server.js && node --check src/storage.js && node --check public/gallery_view.js && node --check scripts/export-seed-data.js"
   },
   "dependencies": {
