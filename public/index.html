@@ -10,18 +10,17 @@
     <header class="topbar">
       <a class="brand" href="/">모두의 아트</a>
       <nav>
-        <a href="/">홈</a>
+        <a href="/" aria-current="page">홈</a>
         <a href="/gallery-list">전시 공간 둘러보기</a>
-        <a id="mypage-link" href="#mypage" hidden>마이페이지</a>
-        <button id="logout-button" type="button" hidden>로그아웃</button>
-        <a id="signin-link" href="/sign-in">로그인/회원가입</a>
       </nav>
     </header>
     <main>
       <section class="hero">
-        <p class="eyebrow">EVERYONE'S ART</p>
-        <h1>나만의 작품을 그리고<br />전시 공간에 공유해 보세요.</h1>
-        <p>다른 작가들의 전시 공간을 둘러보고, 나만의 작품도 공유해 보세요.</p>
+        <h1 class="hero-title">EVERYONE'S ART</h1>
+        <h2 class="hero-tagline">작품과 전시공간을<br />모두와 함께.</h2>
+        <p class="hero-description">
+          다른 작가들의 전시 공간을 둘러보고, 나만의 작품도 공유해 보세요.
+        </p>
       </section>
       <section id="auth-card" class="card">
         <div class="tabs">
@@ -120,6 +119,9 @@
           <h3>내 작품</h3>
           <div id="artwork-list" class="artwork-list"></div>
         </div>
+        <button id="logout-button" class="logout-action" type="button" hidden>
+          로그아웃
+        </button>
       </section>
       <section id="community-galleries" class="community-galleries">
         <div class="community-galleries-heading">

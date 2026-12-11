@@ -3,7 +3,7 @@
   padding-top: 36px;
 }
 .view-back-link {
-  color: #7042d1;
+  color: var(--primary);
   text-decoration: none;
 }
 .view-heading {
@@ -14,7 +14,7 @@
   margin: 20px 0;
 }
 .view-heading p {
-  color: #746b77;
+  color: var(--muted);
 }
 .view-heading h1 {
   overflow-wrap: anywhere;
@@ -33,10 +33,10 @@
 .guestbook-pagination button,
 #guestbook-open {
   padding: 8px 12px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: #4c394b;
-  background: #fff;
+  color: var(--ink);
+  background: var(--surface);
   font: inherit;
   cursor: pointer;
 }
@@ -60,11 +60,11 @@
 }
 .guestbook-entry {
   padding: 16px 0;
-  border-bottom: 1px solid #e8e1e9;
+  border-bottom: 1px solid var(--border);
 }
 .guestbook-entry-author {
   margin: 0 0 8px;
-  color: #746b77;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 .guestbook-entry-content {
@@ -101,14 +101,14 @@
   padding: 7px;
   border: 0;
   border-radius: 8px;
-  color: #625a68;
+  color: var(--muted);
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
 #guestbook-page-numbers button.current-page {
   color: #fff;
-  background: #8d5cf6;
+  background: var(--primary);
 }
 #guestbook-form {
   margin-top: 16px;
@@ -127,7 +127,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 12px;
   background: #fff;
 }

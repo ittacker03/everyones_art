@@ -14,18 +14,18 @@
 .button {
   display: inline-block;
   padding: 9px 12px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: #625a68;
-  background: #fff;
+  color: var(--muted);
+  background: var(--surface);
   text-decoration: none;
   cursor: pointer;
   font: inherit;
 }
 .primary-link {
-  border-color: #8d5cf6;
+  border-color: var(--primary);
   color: #fff;
-  background: #8d5cf6;
+  background: var(--primary);
 }
 .design-list {
   display: grid;
@@ -36,23 +36,23 @@
   display: flex;
   gap: 16px;
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 .design-preview-image {
   width: 96px;
   height: 96px;
   image-rendering: pixelated;
   object-fit: contain;
-  background: #f7f3ef;
+  background: var(--surface-muted);
 }
 .design-card h2 {
   margin: 0;
   font-size: 1.1rem;
 }
 .design-card p {
-  color: #746b77;
+  color: var(--muted);
 }
 .danger-button {
   margin-left: 6px;
@@ -81,17 +81,17 @@
 .face-tabs button,
 .design-tools button {
   padding: 8px 10px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
   font: inherit;
 }
 .face-tabs button.active,
 .design-tools button.active {
   color: #fff;
-  border-color: #8d5cf6;
-  background: #8d5cf6;
+  border-color: var(--primary);
+  background: var(--primary);
 }
 .design-tools {
   margin: 12px 0;
@@ -106,19 +106,21 @@
   display: block;
   width: min(100%, 512px);
   aspect-ratio: 1;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   background-color: #fff;
   image-rendering: pixelated;
   touch-action: none;
 }
 .design-help {
-  color: #746b77;
+  color: var(--muted);
 }
 .design-preview-panel {
+  align-self: start;
+  margin-top: 32px;
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 .design-preview-panel h2 {
   margin-top: 0;
@@ -136,6 +138,9 @@
 @media (max-width: 800px) {
   .design-editor-layout {
     grid-template-columns: 1fr;
+  }
+  .design-preview-panel {
+    margin-top: 0;
   }
   .page-heading {
     align-items: flex-start;

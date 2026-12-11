@@ -122,7 +122,7 @@ function drawGrid() {
     context.beginPath();
     context.moveTo(from.x, from.y);
     context.lineTo(to.x, to.y);
-    context.strokeStyle = "#ddd6df";
+    context.strokeStyle = "#d6cec1";
     context.stroke();
   }
   for (let y = 0; y <= 20; y += 1) {
@@ -131,7 +131,7 @@ function drawGrid() {
     context.beginPath();
     context.moveTo(from.x, from.y);
     context.lineTo(to.x, to.y);
-    context.strokeStyle = "#ddd6df";
+    context.strokeStyle = "#d6cec1";
     context.stroke();
   }
 }
@@ -313,7 +313,7 @@ function drawSelection() {
       ? "#2e9d55"
       : mode === "block-remove" || mode === "frame-remove"
         ? "#c33b4b"
-        : "#8d5cf6";
+        : "#b77d54";
 
   context.globalAlpha = 1;
   context.strokeStyle = selectionColor;

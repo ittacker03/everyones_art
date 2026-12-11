@@ -115,6 +115,11 @@ function makeGuestbookEditor(entry, contentElement) {
 function renderGuestbookEntries(entries) {
   const list = document.querySelector("#guestbook-list");
   list.replaceChildren();
+  if (entries.length === 0) {
+    list.textContent = "아직 방명록이 없습니다";
+    return;
+  }
+
   entries.forEach((entry) => {
     const article = document.createElement("article");
     article.className = "guestbook-entry";
@@ -413,8 +418,6 @@ async function initialize() {
     result.gallery.description || "전시 공간 소개가 없습니다.";
   document.querySelector("#gallery-owner").textContent = result.owner.username;
   document.querySelector("#gallery-owner").href =
-    `/gallery-user?username=${encodeURIComponent(result.owner.username)}`;
-  document.querySelector("#owner-galleries-link").href =
     `/gallery-user?username=${encodeURIComponent(result.owner.username)}`;
   likedByMe = result.likedByMe;
   updateLikeButton(result.likeCount);

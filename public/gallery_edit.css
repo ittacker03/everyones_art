@@ -26,15 +26,15 @@
 .artwork-selection,
 .selection-card {
   padding: 9px 12px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
   font: inherit;
 }
 .gallery-edit-header > button,
 .gallery-edit-link {
-  color: #8d5cf6;
+  color: var(--primary);
 }
 .gallery-edit-link {
   display: inline-block;
@@ -59,25 +59,25 @@
 .selection-card.active,
 .artwork-selection.active {
   color: #fff;
-  background: #8d5cf6;
-  border-color: #8d5cf6;
+  background: var(--primary);
+  border-color: var(--primary);
 }
 .selection-status {
   flex-wrap: wrap;
   margin: 12px 0 8px;
-  color: #746b77;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 .selection-status span:first-child,
 .selection-status span:nth-child(2) {
-  color: #25222a;
+  color: var(--ink);
   font-weight: 700;
 }
 #isometric-canvas {
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   background: #fff;
   outline: none;
 }
@@ -104,9 +104,9 @@
 }
 .editor-sidebar section {
   padding: 16px;
-  border: 1px solid #eee;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 .editor-sidebar h2 {
   margin-top: 0;
@@ -126,7 +126,7 @@
   background: #aaa5ae;
 }
 #artwork-selection-help {
-  color: #746b77;
+  color: var(--muted);
   font-size: 0.8rem;
 }
 #editor-artwork-list {
@@ -145,16 +145,16 @@
   width: 42px;
   height: 42px;
   object-fit: contain;
-  background: #f7f3ef;
+  background: var(--surface-muted);
 }
 dialog {
   max-width: 360px;
   border: 0;
   border-radius: 12px;
-  box-shadow: 0 12px 40px #4c394b40;
+  box-shadow: var(--shadow);
 }
 dialog::backdrop {
-  background: #25222a66;
+  background: rgba(44, 48, 46, 0.4);
 }
 .dialog-actions {
   flex-wrap: wrap;
@@ -162,9 +162,9 @@ dialog::backdrop {
 }
 .dialog-actions button {
   padding: 8px 10px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 .artwork-view-dialog {
@@ -174,7 +174,7 @@ dialog::backdrop {
   text-align: center;
 }
 .artwork-view-dialog::backdrop {
-  background: rgba(21, 18, 24, 0.72);
+  background: rgba(44, 48, 46, 0.72);
 }
 .artwork-view-dialog h2 {
   margin: 0 40px 16px;
@@ -185,12 +185,12 @@ dialog::backdrop {
   max-height: 65vh;
   margin: 0 auto;
   object-fit: contain;
-  background: #f7f3ef;
+  background: var(--surface-muted);
 }
 .artwork-view-dialog p {
   max-width: 512px;
   margin: 12px auto 0;
-  color: #746b77;
+  color: var(--muted);
   white-space: pre-wrap;
 }
 .artwork-view-close {
@@ -198,9 +198,9 @@ dialog::backdrop {
   top: 12px;
   right: 12px;
   padding: 7px 10px;
-  border: 1px solid #ddd6df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 @media (max-width: 860px) {
