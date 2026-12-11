@@ -232,6 +232,7 @@ textarea {
   background: var(--accent-soft);
   outline: none;
 }
+
 .management-link strong {
   color: var(--primary);
 }
@@ -307,10 +308,21 @@ textarea {
   gap: 12px;
 }
 .community-gallery-card {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+  cursor: pointer;
+}
+.community-gallery-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.community-gallery-card-overlay:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
 }
 .community-gallery-card img,
 .community-gallery-placeholder {
@@ -332,10 +344,25 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.community-gallery-card a {
+.community-gallery-card-content a {
+  position: relative;
+  z-index: 2;
   color: var(--primary);
   font-size: 0.88rem;
   text-decoration: none;
+}
+.gallery-owner-link {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 700;
+}
+.gallery-owner-link:hover,
+.gallery-owner-link:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
 }
 #gallery-management {
   margin: 24px 0 30px;
@@ -416,14 +443,23 @@ textarea {
   cursor: pointer;
 }
 .drawing-tools {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   align-items: center;
   margin: 14px 0 8px;
 }
+.drawing-tool-buttons,
+.drawing-settings,
+.drawing-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
 .drawing-tools button,
-.editor-actions button:not(.primary) {
+.editor-actions button:not(.primary),
+.history-controls button {
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -435,14 +471,61 @@ textarea {
   background: var(--primary);
   border-color: var(--primary);
 }
-#pen-color {
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  margin-top: 0;
-  padding: 3px;
-  border-radius: 8px;
-  cursor: pointer;
+.history-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.history-controls button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 7px;
+}
+.history-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.history-controls svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.color-picker-control {
+  position: relative;
+  display: inline-flex;
+}
+.color-picker-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.color-picker-button {
+  min-width: 100px;
+  font: inherit;
+}
+.brush-size-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#pen-size {
+  width: 160px;
+  margin: 0;
+}
+.drawing-history-actions {
+  gap: 8px;
 }
 #artwork-canvas {
   display: block;
@@ -529,8 +612,15 @@ textarea {
     padding: 14px 5vw;
   }
   .topbar nav {
+    align-self: stretch;
+    justify-content: flex-end;
     flex-wrap: wrap;
-    gap: 10px 16px;
+    gap: 6px;
+  }
+  .topbar nav a,
+  .topbar nav button {
+    padding: 4px 5px;
+    font-size: 0.88rem;
   }
   .page-heading {
     align-items: flex-start;

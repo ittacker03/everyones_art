@@ -18,6 +18,12 @@ async function loadCommunityGalleries() {
   galleries.forEach((gallery) => {
     const card = document.createElement("article");
     card.className = "community-gallery-card";
+    const viewUrl = `/gallery-view?galleryId=${encodeURIComponent(gallery.id)}`;
+    const cardViewLink = document.createElement("a");
+    cardViewLink.className = "community-gallery-card-overlay";
+    cardViewLink.href = viewUrl;
+    cardViewLink.setAttribute("aria-label", `${gallery.name} 관람하기`);
+    card.appendChild(cardViewLink);
     if (gallery.coverUrl) {
       const cover = document.createElement("img");
       cover.src = gallery.coverUrl;
@@ -34,12 +40,10 @@ async function loadCommunityGalleries() {
     const title = document.createElement("strong");
     title.textContent = gallery.name;
     const owner = document.createElement("a");
+    owner.className = "gallery-owner-link";
     owner.href = `/gallery-user?username=${encodeURIComponent(gallery.owner.username)}`;
     owner.textContent = `${gallery.owner.username}님의 전시 공간`;
-    const view = document.createElement("a");
-    view.href = `/gallery-view?galleryId=${encodeURIComponent(gallery.id)}`;
-    view.textContent = "관람하기";
-    content.append(title, owner, view);
+    content.append(title, owner);
     card.appendChild(content);
     feed.appendChild(card);
   });

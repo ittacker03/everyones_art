@@ -31,12 +31,38 @@
             <button type="button" data-face="top">윗면</button>
           </div>
           <div class="design-tools">
-            <button type="button" class="active" data-tool="pen">펜</button>
-            <button type="button" data-tool="eraser">지우개</button>
-            <button type="button" data-tool="fill">채우기</button>
-            <button type="button" id="clear-face">전체 지우기</button>
-            <input id="design-color" type="color" value="#8d8992" aria-label="디자인 색상">
-            <input id="design-size" type="range" min="1" max="8" value="2" aria-label="펜 굵기">
+            <div class="drawing-tool-buttons">
+              <button type="button" class="active" data-tool="pen">펜</button>
+              <button type="button" data-tool="eraser">지우개</button>
+              <button type="button" data-tool="fill">채우기</button>
+            </div>
+            <div class="drawing-settings">
+              <div class="color-picker-control">
+                <input id="design-color" class="color-picker-input" type="color" value="#8d8992" aria-label="디자인 색상" tabindex="-1">
+                <button id="change-design-color" class="color-picker-button" type="button">색깔 변경</button>
+              </div>
+              <label class="brush-size-control" for="design-size">
+                펜 굵기
+                <input id="design-size" type="range" min="1" max="8" value="2" aria-label="펜 굵기">
+              </label>
+            </div>
+            <div class="drawing-history-actions">
+              <button type="button" id="clear-face">전체 지우기</button>
+              <div class="history-controls" role="group" aria-label="그리기 작업 기록">
+                <button id="undo-design" type="button" aria-label="실행 취소" title="실행 취소" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M3 10h10a7 7 0 1 1-7 7"></path>
+                    <path d="m8 5-5 5 5 5"></path>
+                  </svg>
+                </button>
+                <button id="redo-design" type="button" aria-label="다시 실행" title="다시 실행" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M21 10H11a7 7 0 1 0 7 7"></path>
+                    <path d="m16 5 5 5-5 5"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
           <div id="face-canvases"></div>
           <p class="design-help">각 면은 32×32 도트로 편집되며 편집 내용이 미리보기에 실시간으로 반영됩니다.</p>
@@ -48,7 +74,7 @@
       </div>
       <div class="editor-actions">
         <button id="save-design" class="primary" type="button">저장</button>
-        <a class="button" href="/design-manage">취소</a>
+        <button id="cancel-design" type="button">취소</button>
         <span id="save-status" role="status"></span>
       </div>
     </main>

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "designs": [
+    {
+      "id": "d_0b18e1d9-34c0-41b8-8b08-01ca7cd0079c",
+      "name": "잔디",
+      "nameKey": "잔디",
+      "createdAt": "2026-12-11T11:07:58.073Z",
+      "updatedAt": "2026-12-11T11:08:01.578Z",
+      "rev": 2
+    },
+    {
+      "id": "d_b5ab209b-7e8d-4a78-863b-1386ee74cb38",
+      "name": "어두운 잔디",
+      "nameKey": "어두운 잔디",
+      "createdAt": "2026-12-11T11:08:17.226Z",
+      "updatedAt": "2026-12-11T11:08:17.226Z",
+      "rev": 1
+    },
+    {
+      "id": "d_8c7d5070-a618-46fa-9fe9-205747319bc0",
+      "name": "나무",
+      "nameKey": "나무",
+      "createdAt": "2026-12-11T11:10:40.844Z",
+      "updatedAt": "2026-12-11T11:10:40.844Z",
+      "rev": 1
+    }
+  ]
+}

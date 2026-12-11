@@ -3,12 +3,21 @@
   "artworks": [
     {
       "id": "a_53df173c-0a4a-4b1a-b7e7-3f9ec9e520b1",
-      "title": "test artwork",
-      "titleKey": "test artwork",
-      "description": "test",
+      "title": "나무",
+      "titleKey": "나무",
+      "description": "It's tree",
       "createdAt": "2026-12-01T03:04:43.669Z",
-      "updatedAt": "2026-12-01T03:04:43.669Z",
-      "rev": 1
+      "updatedAt": "2026-12-11T10:26:39.145Z",
+      "rev": 12
+    },
+    {
+      "id": "a_6fc3f71e-ab41-4190-8617-1998fef3154c",
+      "title": "태양",
+      "titleKey": "태양",
+      "description": "눈부심",
+      "createdAt": "2026-12-11T10:26:28.232Z",
+      "updatedAt": "2026-12-11T10:27:12.758Z",
+      "rev": 3
     }
   ]
 }

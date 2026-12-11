@@ -29,13 +29,39 @@
         <small id="artwork-description-error" class="error"></small>
         <small id="artwork-description-count">0 / 100자</small>
         <div class="drawing-tools">
-          <button type="button" data-tool="pen" class="active">펜</button>
-          <button type="button" data-tool="eraser">지우개</button>
-          <button type="button" data-tool="fill">채우기</button>
-          <button type="button" data-tool="eyedropper">스포이드</button>
-          <button type="button" id="clear-canvas">전체 지우기</button>
-          <input id="pen-color" type="color" value="#25222a" title="펜 색상" aria-label="펜 색상">
-          <input id="pen-size" type="range" min="1" max="40" value="8" title="펜 굵기" aria-label="펜 굵기">
+          <div class="drawing-tool-buttons">
+            <button type="button" data-tool="pen" class="active">펜</button>
+            <button type="button" data-tool="eraser">지우개</button>
+            <button type="button" data-tool="fill">채우기</button>
+            <button type="button" data-tool="eyedropper">스포이드</button>
+          </div>
+          <div class="drawing-settings">
+            <div class="color-picker-control">
+              <input id="pen-color" class="color-picker-input" type="color" value="#25222a" title="펜 색상" aria-label="펜 색상" tabindex="-1">
+              <button id="change-pen-color" class="color-picker-button" type="button">색깔 변경</button>
+            </div>
+            <label class="brush-size-control" for="pen-size">
+              펜 굵기
+              <input id="pen-size" type="range" min="1" max="40" value="8" title="펜 굵기" aria-label="펜 굵기">
+            </label>
+          </div>
+          <div class="drawing-history-actions">
+            <button type="button" id="clear-canvas">전체 지우기</button>
+            <div class="history-controls" role="group" aria-label="그리기 작업 기록">
+              <button id="undo-artwork" type="button" aria-label="실행 취소" title="실행 취소" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 10h10a7 7 0 1 1-7 7"></path>
+                  <path d="m8 5-5 5 5 5"></path>
+                </svg>
+              </button>
+              <button id="redo-artwork" type="button" aria-label="다시 실행" title="다시 실행" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M21 10H11a7 7 0 1 0 7 7"></path>
+                  <path d="m16 5 5 5-5 5"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
         <canvas id="artwork-canvas" width="512" height="512"></canvas>
         <small id="artwork-image-error" class="error"></small>

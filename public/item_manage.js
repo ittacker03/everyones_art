@@ -1,9 +1,25 @@
 const canvas = document.querySelector("#artwork-canvas");
 const context = canvas.getContext("2d", { willReadFrequently: true });
+const HISTORY_LIMIT = 20;
+const undoHistory = [];
+const redoHistory = [];
+const undoButton = document.querySelector("#undo-artwork");
+const redoButton = document.querySelector("#redo-artwork");
+const penColorInput = document.querySelector("#pen-color");
+const penColorButton = document.querySelector("#change-pen-color");
 let tool = "pen";
 let drawing = false;
+let strokeSnapshot = null;
 let editingArtworkId = null;
 let dirty = false;
+
+function updateColorButton() {
+  const color = penColorInput.value;
+  const channels = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
+  const brightness = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000;
+  penColorButton.style.backgroundColor = color;
+  penColorButton.style.color = brightness > 150 ? "#24212a" : "#ffffff";
+}
 
 function showError(message) {
   document.querySelector("#page-error").textContent = message;
@@ -19,6 +35,63 @@ function clearErrors() {
 function resetCanvas() {
   context.globalCompositeOperation = "source-over";
   context.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function canvasSnapshot() {
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function hasVisiblePixels(image) {
+  for (let index = 3; index < image.data.length; index += 4) {
+    if (image.data[index] !== 0) return true;
+  }
+  return false;
+}
+
+function imagesEqual(left, right) {
+  for (let index = 0; index < left.data.length; index += 1) {
+    if (left.data[index] !== right.data[index]) return false;
+  }
+  return true;
+}
+
+function updateHistoryButtons() {
+  undoButton.disabled = drawing || undoHistory.length === 0;
+  redoButton.disabled = drawing || redoHistory.length === 0;
+}
+
+function recordHistory(snapshot) {
+  undoHistory.push(snapshot);
+  if (undoHistory.length > HISTORY_LIMIT) undoHistory.shift();
+  redoHistory.length = 0;
+  updateHistoryButtons();
+}
+
+function restoreHistory(source, destination) {
+  if (drawing || source.length === 0) return;
+  destination.push(canvasSnapshot());
+  context.putImageData(source.pop(), 0, 0);
+  markDirty();
+  updateHistoryButtons();
+}
+
+function resetHistory() {
+  undoHistory.length = 0;
+  redoHistory.length = 0;
+  strokeSnapshot = null;
+  drawing = false;
+  context.beginPath();
+  updateHistoryButtons();
+}
+
+function finishStroke() {
+  if (!strokeSnapshot) return;
+  const snapshot = strokeSnapshot;
+  context.beginPath();
+  strokeSnapshot = null;
+  drawing = false;
+  if (!imagesEqual(snapshot, canvasSnapshot())) recordHistory(snapshot);
+  updateHistoryButtons();
 }
 
 function markDirty() {
@@ -47,7 +120,7 @@ function floodFill(startX, startY) {
   const targetIndex = (startY * canvas.width + startX) * 4;
   const target = Array.from(image.data.slice(targetIndex, targetIndex + 4));
   const color = hexToRgba(document.querySelector("#pen-color").value);
-  if (target.every((value, index) => value === color[index])) return;
+  if (target.every((value, index) => value === color[index])) return false;
   const stack = [[startX, startY]];
   const matches = (x, y) => {
     const index = (y * canvas.width + x) * 4;
@@ -62,6 +135,7 @@ function floodFill(startX, startY) {
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   context.putImageData(image, 0, 0);
+  return true;
 }
 
 function pickColor(x, y) {
@@ -71,7 +145,8 @@ function pickColor(x, y) {
     : `#${[red, green, blue]
         .map((channel) => channel.toString(16).padStart(2, "0"))
         .join("")}`;
-  document.querySelector("#pen-color").value = color;
+  penColorInput.value = color;
+  updateColorButton();
 }
 
 function draw(event) {
@@ -82,8 +157,11 @@ function draw(event) {
     return;
   }
   if (tool === "fill") {
-    floodFill(point.x, point.y);
-    markDirty();
+    const snapshot = canvasSnapshot();
+    if (floodFill(point.x, point.y)) {
+      recordHistory(snapshot);
+      markDirty();
+    }
     return;
   }
   context.lineWidth = Number(document.querySelector("#pen-size").value);
@@ -119,16 +197,26 @@ function openArtworkEditor(artwork = null) {
   document.querySelector("#artwork-description-count").textContent =
     `${(artwork?.description || "").length} / 100자`;
   resetCanvas();
+  resetHistory();
   if (artwork) {
     const image = new Image();
     image.addEventListener("load", () => {
       context.globalCompositeOperation = "source-over";
       context.drawImage(image, 0, 0);
+      resetHistory();
     });
     image.src = artwork.imageUrl;
   }
   document.querySelector("#artwork-editor").hidden = false;
   document.querySelector("#artwork-title").focus();
+}
+
+function clearCanvasWithHistory() {
+  const snapshot = canvasSnapshot();
+  if (!hasVisiblePixels(snapshot)) return;
+  resetCanvas();
+  recordHistory(snapshot);
+  markDirty();
 }
 
 async function saveArtwork() {
@@ -210,10 +298,12 @@ async function loadArtworks() {
 document.querySelectorAll("[data-tool]").forEach((button) => {
   button.addEventListener("click", () => setTool(button.dataset.tool));
 });
-document.querySelector("#clear-canvas").addEventListener("click", () => {
-  resetCanvas();
-  markDirty();
-});
+penColorButton.addEventListener("click", () => penColorInput.click());
+penColorInput.addEventListener("input", updateColorButton);
+penColorInput.addEventListener("change", updateColorButton);
+document.querySelector("#clear-canvas").addEventListener("click", clearCanvasWithHistory);
+undoButton.addEventListener("click", () => restoreHistory(undoHistory, redoHistory));
+redoButton.addEventListener("click", () => restoreHistory(redoHistory, undoHistory));
 document.querySelector("#artwork-description").addEventListener("input", (event) => {
   document.querySelector("#artwork-description-count").textContent =
     `${event.target.value.length} / 100자`;
@@ -226,6 +316,8 @@ canvas.addEventListener("pointerdown", (event) => {
     return;
   }
   drawing = true;
+  strokeSnapshot = canvasSnapshot();
+  updateHistoryButtons();
   canvas.setPointerCapture(event.pointerId);
   const point = canvasPoint(event);
   context.beginPath();
@@ -236,12 +328,10 @@ canvas.addEventListener("pointermove", (event) => {
   if (drawing) draw(event);
 });
 canvas.addEventListener("pointerup", () => {
-  drawing = false;
-  context.beginPath();
+  finishStroke();
 });
 canvas.addEventListener("pointercancel", () => {
-  drawing = false;
-  context.beginPath();
+  finishStroke();
 });
 document.querySelector("#new-artwork-button").addEventListener("click", () => {
   openArtworkEditor();
@@ -264,4 +354,6 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = "";
 });
 
+updateColorButton();
+updateHistoryButtons();
 loadArtworks().catch(() => showError("작품 목록을 불러오지 못했습니다."));

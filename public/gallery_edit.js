@@ -43,12 +43,32 @@ function setStatus(message = "", isError = false) {
   status.classList.toggle("error", isError);
 }
 
+function updateControlStatus() {
+  const selected = document.activeElement === canvas;
+  const operable = selected && !overview;
+  const status = document.querySelector("#canvas-control-status");
+  status.dataset.operable = String(operable);
+  if (!selected) {
+    status.textContent = "화면 선택 안 됨 · 방향키/Enter 조작 불가능";
+  } else if (overview) {
+    status.textContent = "전체 보기 중 · 화면 조작 불가능";
+  } else {
+    status.textContent = "화면 선택됨 · 방향키/Enter 조작 가능";
+  }
+}
+
+function focusCanvas() {
+  canvas.focus();
+  updateControlStatus();
+}
+
 function render() {
   context.globalAlpha = 1;
   context.globalCompositeOperation = "source-over";
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
+  drawFloor();
   if (!overview) drawGrid();
   [...gallery.blocks]
     .sort((left, right) => left.z - right.z || left.x + left.y - right.x - right.y)
@@ -69,6 +89,32 @@ function render() {
   overviewButton.classList.toggle("active", overview);
   overviewButton.setAttribute("aria-pressed", String(overview));
   overviewButton.textContent = overview ? "편집" : "전체 뷰";
+  document.querySelectorAll(".canvas-controls button").forEach((button) => {
+    button.disabled = overview;
+  });
+  updateControlStatus();
+}
+
+function drawFloor() {
+  context.lineWidth = 1;
+  for (let x = 0; x < 20; x += 1) {
+    for (let y = 0; y < 20; y += 1) {
+      const tile = [
+        point(x, y),
+        point(x + 1, y),
+        point(x + 1, y + 1),
+        point(x, y + 1),
+      ];
+      context.beginPath();
+      context.moveTo(tile[0].x, tile[0].y);
+      tile.slice(1).forEach((item) => context.lineTo(item.x, item.y));
+      context.closePath();
+      context.fillStyle = "#aaa5ae";
+      context.fill();
+      context.strokeStyle = "#cfc8d6";
+      context.stroke();
+    }
+  }
 }
 
 function diamond(x, y, z, fill, stroke = "#cfc8d6") {
@@ -367,7 +413,7 @@ function moveSelection(direction) {
 function selectMode(nextMode) {
   mode = nextMode;
   render();
-  canvas.focus();
+  focusCanvas();
 }
 
 function applyAction() {
@@ -475,7 +521,7 @@ function renderArtworkList() {
       selectedArtworkId = selectedArtworkId === artwork.id ? null : artwork.id;
       list.querySelectorAll("button").forEach((button) => button.classList.remove("active"));
       if (selectedArtworkId) item.classList.add("active");
-      canvas.focus();
+      focusCanvas();
     });
     list.appendChild(item);
   });
@@ -491,7 +537,7 @@ function renderDesignList() {
       button.classList.remove("active"),
     );
     defaultButton.classList.add("active");
-    canvas.focus();
+    focusCanvas();
   });
   designs.forEach((design) => {
     const button = document.createElement("button");
@@ -509,7 +555,7 @@ function renderDesignList() {
         item.classList.remove("active"),
       );
       button.classList.add("active");
-      canvas.focus();
+      focusCanvas();
     });
     list.appendChild(button);
   });
@@ -553,7 +599,6 @@ async function initialize() {
   renderArtworkList();
   renderDesignList();
   render();
-  canvas.focus();
 }
 
 document.querySelectorAll("[data-mode]").forEach((button) => {
@@ -563,12 +608,25 @@ document.querySelectorAll("[data-layer]").forEach((button) => {
   button.addEventListener("click", () => {
     layer = Number(button.dataset.layer);
     render();
-    canvas.focus();
+    focusCanvas();
   });
 });
 document.querySelector("#overview-button").addEventListener("click", () => {
   overview = !overview;
   render();
+});
+document.addEventListener("focusin", updateControlStatus);
+document.addEventListener("focusout", () => window.setTimeout(updateControlStatus, 0));
+canvas.addEventListener("pointerdown", focusCanvas);
+document.querySelectorAll("[data-direction]").forEach((button) => {
+  button.addEventListener("click", () => {
+    focusCanvas();
+    moveSelection(button.dataset.direction);
+  });
+});
+document.querySelector("#canvas-action-button").addEventListener("click", () => {
+  focusCanvas();
+  applyAction();
 });
 canvas.addEventListener("click", handleCanvasClick);
 document.querySelector("#artwork-view-close").addEventListener("click", () => {
@@ -589,7 +647,7 @@ document.querySelector("#isometric-canvas").addEventListener("keydown", (event) 
 });
 document.querySelector("#save-button").addEventListener("click", save);
 document.querySelector("#retry-button").addEventListener("click", save);
-document.querySelector("#leave-button").addEventListener("click", leave);
+document.querySelector("#cancel-button").addEventListener("click", leave);
 document.querySelector("#back-link").addEventListener("click", (event) => {
   if (!dirty) return;
   event.preventDefault();

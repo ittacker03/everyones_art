@@ -71,12 +71,18 @@
   margin-top: 20px;
 }
 .face-tabs,
-.design-tools,
+.drawing-tool-buttons,
+.drawing-settings,
+.drawing-history-actions,
 .editor-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.editor-actions .primary {
+  width: auto;
+  margin-top: 0;
 }
 .face-tabs button,
 .design-tools button {
@@ -94,13 +100,40 @@
   background: var(--primary);
 }
 .design-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 12px 0;
+  gap: 8px;
 }
-#design-color {
-  width: 38px;
-  height: 38px;
+.color-picker-control {
+  position: relative;
+  display: inline-flex;
+}
+.color-picker-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.color-picker-button {
+  min-width: 100px;
+}
+.brush-size-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#design-size {
+  width: 160px;
   margin: 0;
-  padding: 3px;
+}
+.drawing-history-actions {
+  gap: 8px;
+}
+.design-tools .history-controls button {
+  padding: 7px;
 }
 .face-canvas {
   display: block;

@@ -32,11 +32,22 @@
   gap: 16px;
 }
 .public-gallery-card {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
   box-shadow: 0 8px 24px rgba(44, 48, 46, 0.04);
+  cursor: pointer;
+}
+.public-gallery-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.public-gallery-card-overlay:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
 }
 .public-gallery-card > img,
 .public-gallery-card-cover {
@@ -61,13 +72,14 @@
   line-height: 1.45;
 }
 .public-gallery-card .gallery-owner-link {
+  position: relative;
+  z-index: 2;
   color: var(--primary);
   text-decoration: none;
 }
 .public-gallery-card .gallery-meta {
   font-size: 0.85rem;
 }
-.gallery-view-link,
 .browse-back-link {
   display: inline-block;
   margin-top: 8px;

@@ -1,14 +1,32 @@
 const designId = new URLSearchParams(window.location.search).get("designId");
 const faceNames = ["front", "side", "top"];
+const HISTORY_LIMIT = 50;
 const canvases = {};
 const contexts = {};
+const faceHistory = Object.fromEntries(
+  faceNames.map((face) => [face, { undo: [], redo: [] }]),
+);
 let activeFace = "front";
 let tool = "pen";
 let drawing = false;
+let strokeFace = null;
+let strokeSnapshot = null;
 let dirty = false;
 let savedDesign = null;
 const preview = document.querySelector("#design-preview");
 const previewContext = preview.getContext("2d");
+const undoButton = document.querySelector("#undo-design");
+const redoButton = document.querySelector("#redo-design");
+const designColorInput = document.querySelector("#design-color");
+const designColorButton = document.querySelector("#change-design-color");
+
+function updateColorButton() {
+  const color = designColorInput.value;
+  const channels = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
+  const brightness = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000;
+  designColorButton.style.backgroundColor = color;
+  designColorButton.style.color = brightness > 150 ? "#24212a" : "#ffffff";
+}
 
 function canvasPoint(canvas, event) {
   const bounds = canvas.getBoundingClientRect();
@@ -22,6 +40,47 @@ function markDirty() {
   dirty = true;
   document.querySelector("#save-status").textContent = "";
   updatePreview();
+}
+
+function faceSnapshot(face) {
+  return contexts[face].getImageData(0, 0, 32, 32);
+}
+
+function hasVisiblePixels(image) {
+  for (let index = 3; index < image.data.length; index += 4) {
+    if (image.data[index] !== 0) return true;
+  }
+  return false;
+}
+
+function imagesEqual(left, right) {
+  for (let index = 0; index < left.data.length; index += 1) {
+    if (left.data[index] !== right.data[index]) return false;
+  }
+  return true;
+}
+
+function updateHistoryButtons() {
+  const history = faceHistory[activeFace];
+  undoButton.disabled = drawing || history.undo.length === 0;
+  redoButton.disabled = drawing || history.redo.length === 0;
+}
+
+function recordHistory(face, snapshot) {
+  const history = faceHistory[face];
+  history.undo.push(snapshot);
+  if (history.undo.length > HISTORY_LIMIT) history.undo.shift();
+  history.redo.length = 0;
+  updateHistoryButtons();
+}
+
+function restoreHistory(source, destination) {
+  const history = faceHistory[activeFace];
+  if (drawing || history[source].length === 0) return;
+  history[destination].push(faceSnapshot(activeFace));
+  contexts[activeFace].putImageData(history[source].pop(), 0, 0);
+  markDirty();
+  updateHistoryButtons();
 }
 
 function createCanvases() {
@@ -39,6 +98,9 @@ function createCanvases() {
         return;
       }
       drawing = true;
+      strokeFace = face;
+      strokeSnapshot = faceSnapshot(face);
+      updateHistoryButtons();
       canvas.setPointerCapture(event.pointerId);
       const point = canvasPoint(canvas, event);
       contexts[face].beginPath();
@@ -49,12 +111,10 @@ function createCanvases() {
       if (drawing) paint(canvas, event);
     });
     canvas.addEventListener("pointerup", () => {
-      drawing = false;
-      contexts[face].beginPath();
+      finishStroke();
     });
     canvas.addEventListener("pointercancel", () => {
-      drawing = false;
-      contexts[face].beginPath();
+      finishStroke();
     });
     wrapper.appendChild(canvas);
     canvases[face] = canvas;
@@ -63,12 +123,28 @@ function createCanvases() {
   });
 }
 
+function finishStroke() {
+  if (!strokeFace) return;
+  const face = strokeFace;
+  const snapshot = strokeSnapshot;
+  contexts[face].beginPath();
+  strokeFace = null;
+  strokeSnapshot = null;
+  drawing = false;
+  if (!imagesEqual(snapshot, faceSnapshot(face))) recordHistory(face, snapshot);
+  updateHistoryButtons();
+}
+
 function paint(canvas, event) {
   const context = contexts[canvas.dataset.face];
   const point = canvasPoint(canvas, event);
   if (tool === "fill") {
-    floodFill(context, point.x, point.y);
-    markDirty();
+    const face = canvas.dataset.face;
+    const snapshot = faceSnapshot(face);
+    if (floodFill(context, point.x, point.y)) {
+      recordHistory(face, snapshot);
+      markDirty();
+    }
     return;
   }
   context.lineWidth = Number(document.querySelector("#design-size").value);
@@ -94,7 +170,7 @@ function floodFill(context, startX, startY) {
     parseInt(colorHex.slice(5, 7), 16),
     255,
   ];
-  if (target.every((value, index) => value === color[index])) return;
+  if (target.every((value, index) => value === color[index])) return false;
   const stack = [[startX, startY]];
   const matches = (x, y) => {
     const index = (y * 32 + x) * 4;
@@ -107,6 +183,7 @@ function floodFill(context, startX, startY) {
     stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
   context.putImageData(image, 0, 0);
+  return true;
 }
 
 function dataUrl(canvas) {
@@ -253,6 +330,7 @@ document.querySelectorAll(".face-tabs [data-face]").forEach((button) => {
     Object.entries(canvases).forEach(([face, canvas]) => {
       canvas.hidden = face !== activeFace;
     });
+    updateHistoryButtons();
   });
 });
 document.querySelectorAll("[data-tool]").forEach((button) => {
@@ -263,20 +341,38 @@ document.querySelectorAll("[data-tool]").forEach((button) => {
     });
   });
 });
+designColorButton.addEventListener("click", () => designColorInput.click());
+designColorInput.addEventListener("input", updateColorButton);
+designColorInput.addEventListener("change", updateColorButton);
 document.querySelector("#clear-face").addEventListener("click", () => {
+  const snapshot = faceSnapshot(activeFace);
+  if (!hasVisiblePixels(snapshot)) return;
   contexts[activeFace].clearRect(0, 0, 32, 32);
+  recordHistory(activeFace, snapshot);
   markDirty();
 });
+undoButton.addEventListener("click", () => restoreHistory("undo", "redo"));
+redoButton.addEventListener("click", () => restoreHistory("redo", "undo"));
 document.querySelector("#save-design").addEventListener("click", () => {
   save().catch(() => {
     document.querySelector("#page-error").textContent = "디자인을 저장하지 못했습니다.";
   });
 });
+
+function leaveEditor() {
+  if (!dirty) {
+    window.location.href = "/design-manage";
+    return;
+  }
+  document.querySelector("#leave-dialog").showModal();
+}
+
+document.querySelector("#cancel-design").addEventListener("click", leaveEditor);
 document.querySelectorAll('a[href="/design-manage"]').forEach((link) => {
   link.addEventListener("click", (event) => {
     if (!dirty) return;
     event.preventDefault();
-    document.querySelector("#leave-dialog").showModal();
+    leaveEditor();
   });
 });
 document.querySelector("#leave-dialog").addEventListener("close", (event) => {
@@ -289,6 +385,8 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 createCanvases();
+updateColorButton();
+updateHistoryButtons();
 loadSavedDesign().catch((error) => {
   document.querySelector("#page-error").textContent = error.message;
 });

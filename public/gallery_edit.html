@@ -21,7 +21,6 @@
           <p class="eyebrow">GALLERY EDITOR</p>
           <h1 id="gallery-title">전시 공간 꾸미기</h1>
         </div>
-        <button id="leave-button" type="button">나가기</button>
       </div>
       <p id="page-error" class="error"></p>
       <div class="gallery-edit-layout">
@@ -43,11 +42,27 @@
           <div class="selection-status">
             <span id="mode-status">블록 설치</span>
             <span id="position-status">(9, 10, 1층)</span>
-            <span>방향키로 이동 · Enter로 확정</span>
+            <span id="canvas-control-status" aria-live="polite"></span>
+            <span>방향키·Enter 또는 아래 버튼으로 조작</span>
           </div>
-          <canvas id="isometric-canvas" width="960" height="680" tabindex="0"></canvas>
+          <canvas
+            id="isometric-canvas"
+            width="960"
+            height="680"
+            tabindex="0"
+            aria-label="전시장 편집 화면"
+            aria-describedby="canvas-control-status"
+          ></canvas>
+          <div class="canvas-controls" role="group" aria-label="전시장 화면 조작">
+            <button type="button" class="control-up" data-direction="up" aria-label="위로 이동" title="위로 이동">↑</button>
+            <button type="button" class="control-left" data-direction="left" aria-label="왼쪽으로 이동" title="왼쪽으로 이동">←</button>
+            <button type="button" id="canvas-action-button" aria-label="현재 작업 확정" title="현재 작업 확정">Enter</button>
+            <button type="button" class="control-right" data-direction="right" aria-label="오른쪽으로 이동" title="오른쪽으로 이동">→</button>
+            <button type="button" class="control-down" data-direction="down" aria-label="아래로 이동" title="아래로 이동">↓</button>
+          </div>
           <div class="save-row">
             <button id="save-button" class="primary" type="button">저장</button>
+            <button id="cancel-button" type="button">취소</button>
             <span id="save-status" role="status"></span>
             <button id="retry-button" type="button" hidden>다시 저장</button>
           </div>

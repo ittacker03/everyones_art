@@ -48,11 +48,17 @@
           <small id="guestbook-character-count">0 / 100자</small>
           <div class="guestbook-form-actions">
             <button type="submit">등록</button>
-            <button id="guestbook-cancel" type="button">취소</button>
+            <button id="guestbook-cancel" type="button">나가기</button>
           </div>
         </form>
       </section>
     </main>
+    <dialog id="artwork-view-dialog" class="artwork-view-dialog">
+      <button id="artwork-view-close" class="artwork-view-close" type="button" aria-label="작품 원본 닫기">닫기</button>
+      <h2 id="artwork-view-title"></h2>
+      <img id="artwork-view-image" alt="">
+      <p id="artwork-view-description"></p>
+    </dialog>
     <script src="/gallery_view.js"></script>
   </body>
 </html>

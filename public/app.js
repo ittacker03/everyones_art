@@ -28,6 +28,8 @@ function setLoggedIn(user) {
   welcomeCard.hidden = false;
   document.querySelector("#welcome-name").textContent = user.username;
   document.querySelector("#logout-button").hidden = false;
+  document.querySelector("#artwork-management-link").hidden = false;
+  document.querySelector("#design-management-link").hidden = false;
   loadArtworks().catch(() => showArtworkError("작품 목록을 불러오지 못했습니다."));
   loadGalleries().catch(() => showGalleryListError("전시 공간 목록을 불러오지 못했습니다."));
   loadAccountSummary().catch(() => showGalleryListError("사용자 정보를 불러오지 못했습니다."));
@@ -38,6 +40,8 @@ function setLoggedOut() {
   authCard.hidden = false;
   welcomeCard.hidden = true;
   document.querySelector("#logout-button").hidden = true;
+  document.querySelector("#artwork-management-link").hidden = true;
+  document.querySelector("#design-management-link").hidden = true;
 }
 
 async function loadAccountSummary() {

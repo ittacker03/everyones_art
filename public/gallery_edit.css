@@ -20,7 +20,6 @@
 .gallery-edit-header h1 {
   margin-bottom: 0;
 }
-.gallery-edit-header > button,
 .editor-toolbar button,
 .save-row > button:not(.primary),
 .artwork-selection,
@@ -32,7 +31,6 @@
   cursor: pointer;
   font: inherit;
 }
-.gallery-edit-header > button,
 .gallery-edit-link {
   color: var(--primary);
 }
@@ -73,6 +71,15 @@
   color: var(--ink);
   font-weight: 700;
 }
+.canvas-control-status {
+  font-weight: 700;
+}
+.canvas-control-status[data-operable="true"] {
+  color: #287747;
+}
+.canvas-control-status[data-operable="false"] {
+  color: var(--accent);
+}
 #isometric-canvas {
   display: block;
   width: 100%;
@@ -81,12 +88,68 @@
   background: #fff;
   outline: none;
 }
+#isometric-canvas:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.canvas-controls {
+  display: grid;
+  grid-template-areas:
+    ". up ."
+    "left enter right"
+    ". down .";
+  grid-template-columns: repeat(3, 52px);
+  gap: 6px;
+  width: max-content;
+  margin: 16px auto 0;
+}
+.canvas-controls button {
+  width: 52px;
+  height: 44px;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+}
+.canvas-controls button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.canvas-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.control-up {
+  grid-area: up;
+}
+.control-left {
+  grid-area: left;
+}
+.control-right {
+  grid-area: right;
+}
+.control-down {
+  grid-area: down;
+}
+#canvas-action-button {
+  grid-area: enter;
+  border-color: var(--primary);
+  color: #fff;
+  background: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
 .save-row {
   margin-top: 12px;
 }
 .save-row .primary {
   width: auto;
   margin-top: 0;
+}
+.save-row > button:not(.primary) {
+  padding: 8px 10px;
 }
 #save-status {
   color: #487a55;

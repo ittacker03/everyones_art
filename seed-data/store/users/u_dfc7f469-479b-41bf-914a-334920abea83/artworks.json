@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "artworks": [
+    {
+      "id": "a_fa0ddc36-9deb-4458-a7e4-6ba825ee9d60",
+      "title": "작품1",
+      "titleKey": "작품1",
+      "description": "마스터피스",
+      "createdAt": "2026-12-11T10:58:11.701Z",
+      "updatedAt": "2026-12-11T10:58:11.701Z",
+      "rev": 1
+    }
+  ]
+}

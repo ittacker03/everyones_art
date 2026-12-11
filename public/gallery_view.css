@@ -131,6 +131,45 @@
   border-radius: 12px;
   background: #fff;
 }
+dialog.artwork-view-dialog {
+  width: min(680px, calc(100vw - 32px));
+  max-width: 680px;
+  padding: 24px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+dialog.artwork-view-dialog::backdrop {
+  background: rgba(44, 48, 46, 0.72);
+}
+.artwork-view-dialog h2 {
+  margin: 0 40px 16px;
+}
+.artwork-view-dialog img {
+  display: block;
+  width: min(512px, 100%);
+  max-height: 65vh;
+  margin: 0 auto;
+  object-fit: contain;
+  background: var(--surface-muted);
+}
+.artwork-view-dialog p {
+  max-width: 512px;
+  margin: 12px auto 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.artwork-view-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
 @media (max-width: 600px) {
   .view-heading {
     flex-direction: column;

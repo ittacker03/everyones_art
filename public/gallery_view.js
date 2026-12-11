@@ -5,6 +5,8 @@ let guestbookPage = Number.isInteger(initialPage) && initialPage > 0 ? initialPa
 let guestbookTotalPages = 1;
 let currentUser = null;
 let likedByMe = false;
+let currentGallery = null;
+let artworks = [];
 const canvas = document.querySelector("#gallery-canvas");
 const context = canvas.getContext("2d");
 const center = { x: 480, y: 120 };
@@ -312,6 +314,20 @@ function facePoints(block) {
 }
 
 function drawFrame(block) {
+  const frame = framePoints(block);
+  const artwork = artworkImages.get(block.frame?.artworkId);
+  if (artwork) drawFace(artwork, frame, false, 512);
+  context.strokeStyle = "#f2c14e";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(frame[0].x, frame[0].y);
+  frame.slice(1).forEach((item) => context.lineTo(item.x, item.y));
+  context.closePath();
+  context.stroke();
+  context.lineWidth = 1;
+}
+
+function framePoints(block) {
   const front = [
     point(block.x, block.y + 1, block.z + 1),
     point(block.x + 1, block.y + 1, block.z + 1),
@@ -323,22 +339,12 @@ function drawFrame(block) {
   const hy = (front[1].y - front[0].y) * inset;
   const vx = (front[3].x - front[0].x) * inset;
   const vy = (front[3].y - front[0].y) * inset;
-  const frame = [
+  return [
     { x: front[0].x + hx + vx, y: front[0].y + hy + vy },
     { x: front[1].x - hx + vx, y: front[1].y - hy + vy },
     { x: front[2].x - hx - vx, y: front[2].y - hy - vy },
     { x: front[3].x + hx - vx, y: front[3].y + hy - vy },
   ];
-  const artwork = artworkImages.get(block.frame?.artworkId);
-  if (artwork) drawFace(artwork, frame, false, 512);
-  context.strokeStyle = "#f2c14e";
-  context.lineWidth = 3;
-  context.beginPath();
-  context.moveTo(frame[0].x, frame[0].y);
-  frame.slice(1).forEach((item) => context.lineTo(item.x, item.y));
-  context.closePath();
-  context.stroke();
-  context.lineWidth = 1;
 }
 
 function drawBlock(block) {
@@ -380,6 +386,76 @@ function drawBlock(block) {
   if (block.frame) drawFrame(block);
 }
 
+function drawFloor() {
+  context.lineWidth = 1;
+  for (let x = 0; x < 20; x += 1) {
+    for (let y = 0; y < 20; y += 1) {
+      const tile = [
+        point(x, y),
+        point(x + 1, y),
+        point(x + 1, y + 1),
+        point(x, y + 1),
+      ];
+      context.beginPath();
+      context.moveTo(tile[0].x, tile[0].y);
+      tile.slice(1).forEach((item) => context.lineTo(item.x, item.y));
+      context.closePath();
+      context.fillStyle = "#aaa5ae";
+      context.fill();
+      context.strokeStyle = "#cfc8d6";
+      context.stroke();
+    }
+  }
+}
+
+function pointInPolygon(pointToCheck, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i];
+    const b = polygon[j];
+    const intersects =
+      a.y > pointToCheck.y !== b.y > pointToCheck.y &&
+      pointToCheck.x < ((b.x - a.x) * (pointToCheck.y - a.y)) / (b.y - a.y) + a.x;
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function openArtworkView(artworkId) {
+  const artwork = artworks.find((item) => item.id === artworkId);
+  if (!artwork) return;
+  document.querySelector("#artwork-view-title").textContent = artwork.title;
+  document.querySelector("#artwork-view-image").src = artwork.imageUrl;
+  document.querySelector("#artwork-view-image").alt = artwork.title;
+  document.querySelector("#artwork-view-description").textContent =
+    artwork.description || "";
+  document.querySelector("#artwork-view-dialog").showModal();
+}
+
+function handleCanvasClick(event) {
+  if (!currentGallery || !Array.isArray(currentGallery.blocks)) return;
+  const bounds = canvas.getBoundingClientRect();
+  const pointClicked = {
+    x: ((event.clientX - bounds.left) / bounds.width) * canvas.width,
+    y: ((event.clientY - bounds.top) / bounds.height) * canvas.height,
+  };
+  const visibleBlocks = [...currentGallery.blocks]
+    .sort((left, right) => left.z - right.z || left.x + left.y - right.x - right.y)
+    .reverse();
+  const hit = visibleBlocks.find((block) => {
+    const { top, bottom } = facePoints(block);
+    const polygons = [
+      top,
+      [top[3], top[2], bottom[2], bottom[3]],
+      [top[1], top[2], bottom[2], bottom[1]],
+    ];
+    return polygons.some((polygon) => pointInPolygon(pointClicked, polygon));
+  });
+  if (hit?.frame?.artworkId && pointInPolygon(pointClicked, framePoints(hit))) {
+    openArtworkView(hit.frame.artworkId);
+  }
+}
+
 async function renderGallery(gallery, designs, artworks) {
   await Promise.all(
     designs.map(async (design) => {
@@ -401,6 +477,7 @@ async function renderGallery(gallery, designs, artworks) {
   context.clearRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
+  drawFloor();
   [...gallery.blocks]
     .sort((left, right) => left.z - right.z || left.x + left.y - right.x - right.y)
     .forEach(drawBlock);
@@ -442,10 +519,20 @@ async function initialize() {
     }
   });
   initializeGuestbookForm();
+  currentGallery = result.gallery;
+  artworks = result.artworks;
   await renderGallery(result.gallery, result.designs, result.artworks);
   await loadGuestbook();
 }
 
 initialize().catch((error) => {
   document.querySelector("#view-error").textContent = error.message;
+});
+
+canvas.addEventListener("click", handleCanvasClick);
+document.querySelector("#artwork-view-close").addEventListener("click", () => {
+  document.querySelector("#artwork-view-dialog").close();
+});
+document.querySelector("#artwork-view-dialog").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
 });

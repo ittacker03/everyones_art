@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "designs": [
+    {
+      "id": "d_173ff073-af1a-4e0f-bcaa-dc674a402c83",
+      "name": "PINK",
+      "nameKey": "pink",
+      "createdAt": "2026-12-11T10:50:23.698Z",
+      "updatedAt": "2026-12-11T10:50:23.698Z",
+      "rev": 1
+    },
+    {
+      "id": "d_b157fd83-a038-4976-8c71-04a9f7aba5fd",
+      "name": "ORANGE",
+      "nameKey": "orange",
+      "createdAt": "2026-12-11T10:50:36.179Z",
+      "updatedAt": "2026-12-11T10:50:36.179Z",
+      "rev": 1
+    },
+    {
+      "id": "d_66da5147-8987-49a2-9252-0f4115789ffa",
+      "name": "BLUE",
+      "nameKey": "blue",
+      "createdAt": "2026-12-11T10:50:56.391Z",
+      "updatedAt": "2026-12-11T10:50:56.391Z",
+      "rev": 1
+    }
+  ]
+}

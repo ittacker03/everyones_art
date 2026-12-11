@@ -18,6 +18,12 @@ function renderGalleries(galleries) {
   galleries.forEach((gallery) => {
     const card = document.createElement("article");
     card.className = "public-gallery-card";
+    const viewUrl = `/gallery-view?galleryId=${encodeURIComponent(gallery.id)}`;
+    const cardViewLink = document.createElement("a");
+    cardViewLink.className = "public-gallery-card-overlay";
+    cardViewLink.href = viewUrl;
+    cardViewLink.setAttribute("aria-label", `${gallery.name} 전시 관람`);
+    card.appendChild(cardViewLink);
     if (gallery.coverUrl) {
       const image = document.createElement("img");
       image.src = gallery.coverUrl;
@@ -35,18 +41,19 @@ function renderGalleries(galleries) {
     title.textContent = gallery.name;
     const description = document.createElement("p");
     description.textContent = gallery.description || "전시 공간 소개가 없습니다.";
-    const owner = document.createElement("a");
-    owner.className = "gallery-owner-link";
-    owner.href = `/gallery-user?username=${encodeURIComponent(gallery.owner.username)}`;
-    owner.textContent = gallery.owner.username;
+    const cardContent = [title, description];
+    if (!isUserPage) {
+      const owner = document.createElement("a");
+      owner.className = "gallery-owner-link";
+      owner.href = `/gallery-user?username=${encodeURIComponent(gallery.owner.username)}`;
+      owner.textContent = `${gallery.owner.username}님의 전시 공간`;
+      cardContent.push(owner);
+    }
     const meta = document.createElement("p");
     meta.className = "gallery-meta";
     meta.textContent = `♡ ${gallery.likeCount} · ${new Date(gallery.createdAt).toLocaleDateString("ko-KR")}`;
-    const viewLink = document.createElement("a");
-    viewLink.className = "gallery-view-link";
-    viewLink.href = `/gallery-view?galleryId=${encodeURIComponent(gallery.id)}`;
-    viewLink.textContent = "전시 관람";
-    content.append(title, description, owner, meta, viewLink);
+    cardContent.push(meta);
+    content.append(...cardContent);
     card.appendChild(content);
     cards.appendChild(card);
   });
